@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSE Essentielle · Parc matériel (démonstration)</title>
+<meta name="theme-color" content="#00703A">
+<style>
+:root{--g:#00703A;--gd:#004d28;--g2:#E3F0E7;--g3:#F2F8F4;--g4:#BFDCC9;--ink:#15261C;--mut:#445a4c;--line:#CFE0D5;--bg:#fff;--warn:#0f2b1b;--r:14px;
+font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--g3);color:var(--ink);font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #0b2a19;outline-offset:2px;box-shadow:0 0 0 5px #fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header.top{background:var(--g);color:#fff;position:sticky;top:0;z-index:20}
+.top-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.mono{width:44px;height:44px;border-radius:12px;background:#fff;color:var(--g);font-weight:800;font-size:17px;display:grid;place-items:center;letter-spacing:.5px}
+.brand b{display:block;font-size:17px;line-height:1.1}
+.brand span{font-size:12.5px;opacity:.92}
+.home{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;background:var(--gd);color:#fff;text-decoration:none;font-weight:700;font-size:14.5px;white-space:nowrap}
+.home:focus-visible{outline-color:#fff;box-shadow:0 0 0 5px #0b2a19}
+@media(max-width:420px){.home span{font-size:13px}.home{padding:0 10px}.brand span{display:none}}
+.seg{display:flex;background:var(--gd);border-radius:12px;padding:3px;gap:3px;width:100%;max-width:420px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:#fff;font-weight:600;font-size:15px;padding:0 8px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--gd)}
+.demo{background:var(--g2);border-bottom:1px solid var(--line);font-size:13.5px}
+.demo-in{max-width:1180px;margin:0 auto;padding:6px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.demo b{color:var(--gd)}
+.linkbtn{background:none;border:0;color:var(--gd);text-decoration:underline;min-height:44px;padding:0 4px;font-weight:600}
+nav.nav{background:#fff;border-bottom:1px solid var(--line)}
+nav.nav ul{list-style:none;margin:0 auto;padding:0 16px;max-width:1180px;display:flex;gap:4px}
+nav.nav button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:0;background:none;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
+nav.nav button[aria-current=page]{color:var(--g);border-bottom-color:var(--g)}
+nav.nav svg{width:22px;height:22px;flex:none}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:22px;margin:0 0 12px}h2{font-size:18px;margin:0 0 10px}h3{font-size:16px;margin:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.kpi b{display:block;font-size:28px;line-height:1.1;color:var(--g)}
+.kpi span{font-size:13.5px;color:var(--mut)}
+.kpi.alert{background:var(--warn);border-color:var(--warn)}.kpi.alert b,.kpi.alert span{color:#fff}
+.alerts{margin-bottom:12px;border-left:6px solid var(--warn)}
+.alerts ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.alerts li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}
+.chips .lab{font-size:13.5px;color:var(--mut);font-weight:600;margin-right:2px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--g);background:#fff;color:var(--gd);font-weight:600}
+.chip[aria-pressed=true]{background:var(--g);color:#fff}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--g);background:var(--g);color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.alt{background:#fff;color:var(--gd)}
+.btn.dark{background:var(--warn);border-color:var(--warn)}
+.btn.sm{min-height:44px;padding:0 14px;font-size:15px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.mapgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.mapgrid{grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);align-items:start}.panel{position:sticky;top:130px}}
+.mapbox{padding:8px}
+.mapbox svg{display:block;width:100%;height:auto;max-height:78vh}
+.reg{stroke:#fff;stroke-width:1.6;cursor:pointer;transition:fill .15s}
+.reg:hover{fill:var(--g4)}
+.reg.sel{fill:var(--g)}
+.reg:focus-visible{outline:none;stroke:#0b2a19;stroke-width:4}
+.rl{font-size:21px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.rl.sel{fill:#fff;stroke:var(--g)}
+@media(min-width:900px){.rl{font-size:15px;stroke-width:4px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mut);padding:6px 6px 2px}
+.legend i{display:inline-block;width:18px;height:14px;border:1px solid var(--g);vertical-align:-2px;margin-right:6px;border-radius:3px}
+.reglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px;padding:0;list-style:none}
+.reglist button{width:100%;min-height:48px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 10px;font-weight:600}
+.reglist button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.reglist small{display:block;font-weight:500;opacity:.9;font-size:12.5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.stats div{background:var(--g3);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center}
+.stats b{display:block;font-size:22px;color:var(--g);line-height:1.1}.stats span{font-size:12px;color:var(--mut)}
+.stats .im b{color:var(--warn)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;min-height:56px;padding:8px 12px;background:#fff;border:1.5px solid var(--line);border-radius:12px}
+button.row:hover{border-color:var(--g)}
+.row .t{flex:1;min-width:0}.row .t b{display:block}.row .t small{color:var(--mut);display:block;font-size:13.5px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap}
+.b-ok{background:var(--g2);color:var(--gd)}
+.b-pan{background:var(--warn);color:#fff}
+.b-rep{background:#fff;color:var(--warn);border:2px dashed var(--warn)}
+.b-n{background:#fff;color:var(--gd);border:1.5px solid var(--g)}
+.sub{color:var(--mut);font-size:14px}
+.empty{padding:14px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center}
+.grid2{display:grid;gap:12px}
+@media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}.list.cols{grid-template-columns:1fr 1fr}}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field label{font-weight:600}
+.field input,.field select,.field textarea{min-height:48px;border:1.5px solid #6c8575;border-radius:10px;padding:8px 12px;background:#fff;width:100%}
+.field textarea{min-height:96px}
+.err{color:#fff;background:var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-weight:600}
+.err:empty{display:none}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,30,20,.55)}
+.dlg-h{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--g);color:#fff}
+.dlg-h h2{margin:0;flex:1;font-size:18px}
+.dlg-h button{min-width:44px;min-height:44px;border:0;border-radius:10px;background:var(--gd);color:#fff;font-size:20px}
+.dlg-b{padding:16px;overflow:auto;max-height:calc(100dvh - 100px)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px}.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.bar{height:10px;background:var(--g2);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+.meta{font-size:13.5px;color:var(--mut)}
+.inter{display:grid;gap:8px}
+.inter ul{margin:4px 0 0;padding-left:20px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:var(--warn);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+@media(min-width:820px){.toast{bottom:24px}}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+@media(max-width:819px){
+ header.top{position:static}
+ nav.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+ nav.nav ul{padding:0;gap:0}
+ nav.nav li{flex:1;min-width:0}
+ nav.nav button{width:100%;flex-direction:column;gap:2px;justify-content:center;padding:6px 2px;min-height:58px;font-size:12px;border-bottom:0;border-top:3px solid transparent}
+ nav.nav button[aria-current=page]{border-top-color:var(--g);border-bottom-color:transparent}
+ main{padding-bottom:96px}
+ h1{font-size:20px}
+ .stats b{font-size:20px}
+}
+@media(max-width:420px){.kpi b{font-size:24px}.kpi span{font-size:12.5px}.top-in{padding:8px 12px}main{padding-left:12px;padding-right:12px}.chip{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="sr" href="#main">Aller au contenu</a>
+<header class="top"><div class="top-in">
+ <a class="home" id="chver" href="index.html" aria-label="Changer de version"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span>Changer de version</span></a>
+ <div class="brand"><div class="mono" aria-hidden="true">CSE</div><div><b>Parc matériel</b><span>Compagnie Sahélienne d'Entreprises</span></div></div>
+ <div class="seg" role="group" aria-label="Profil de démonstration" id="profils"></div>
+</div></header>
+<div class="demo" role="note"><div class="demo-in"><span><b>Données de démonstration</b> · données locales à cet appareil, non partagées.</span><button class="linkbtn" data-act="reset">Réinitialiser la démonstration</button></div></div>
+<nav class="nav" aria-label="Navigation principale" id="nav"></nav>
+<main id="main" tabindex="-1"></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgT"><div class="dlg-h"><h2 id="dlgT"></h2><button type="button" data-act="close" aria-label="Fermer">✕</button></div><div class="dlg-b" id="dlgB"></div></dialog>
+
+<script>
+const REGIONS = [{"n": "Kédougou", "d": "M640.6,388.5L641.9,390.1L644.9,391.6L646.2,393.1L646.9,395.4L648.8,397.3L654.8,393.1L655.1,390.8L655.8,388.4L656.9,386.5L658.7,385.5L661.1,386.7L662.9,388.7L666.2,388.4L669.1,388.3L669.4,390.5L671.0,391.8L673.2,391.0L673.3,393.6L674.1,395.9L676.9,399.8L679.5,402.1L679.8,404.5L678.3,406.6L678.2,410.0L679.3,411.4L680.7,412.7L681.7,414.3L681.8,418.4L682.3,420.3L684.4,420.7L685.9,421.7L688.7,423.6L690.6,424.1L691.0,426.3L692.3,429.3L693.4,431.4L694.7,432.8L693.7,434.8L693.4,437.1L694.8,438.6L697.0,436.7L697.3,434.6L698.7,436.9L699.2,441.2L697.1,443.2L695.1,442.5L695.5,444.9L695.3,446.7L694.2,449.2L694.6,451.1L693.8,452.7L695.2,454.0L696.5,456.3L696.9,458.9L695.8,461.1L697.0,463.8L696.3,466.4L693.2,467.2L692.0,470.3L690.4,471.8L691.0,473.8L692.7,474.8L693.3,477.2L692.7,480.9L693.1,482.9L692.9,485.1L690.6,486.2L691.9,488.0L693.2,490.3L694.7,489.0L696.2,490.5L697.2,493.4L700.0,494.4L699.8,497.2L699.0,500.3L698.8,503.4L695.7,503.3L688.2,500.5L684.4,500.1L674.6,500.9L669.8,501.8L661.1,505.1L656.8,505.8L647.5,505.4L645.2,504.9L638.3,502.0L635.4,502.7L631.1,505.1L627.1,505.2L620.3,502.9L617.5,503.0L615.4,504.0L611.6,507.5L607.4,509.9L588.2,514.9L586.4,514.0L583.2,509.0L581.1,507.5L576.2,505.7L573.8,505.1L571.9,505.0L569.9,505.4L567.7,506.3L564.4,508.1L561.8,508.4L560.7,506.0L557.5,502.4L555.6,500.8L553.4,499.9L551.1,499.6L543.7,500.0L541.4,499.7L540.2,497.6L538.4,496.7L535.0,496.5L532.8,494.9L532.7,492.7L529.9,490.2L525.5,487.8L521.3,487.9L519.4,492.6L519.1,494.8L515.9,496.1L513.9,495.3L511.7,495.6L509.7,495.4L508.0,494.4L506.7,492.5L506.2,490.3L506.6,488.3L508.3,484.3L508.7,482.3L508.9,480.0L508.4,477.7L506.9,476.1L503.2,476.2L501.1,476.3L499.1,475.2L497.1,475.9L494.6,475.9L492.7,476.4L491.1,475.0L487.6,475.3L485.7,475.3L483.3,474.1L478.9,474.9L477.1,475.8L475.1,474.6L475.1,472.7L474.2,470.4L472.0,469.8L469.3,470.7L466.7,470.7L464.1,470.0L461.7,468.6L460.7,466.9L461.6,464.6L461.9,460.3L461.1,457.8L460.1,456.2L460.4,454.3L461.4,452.1L462.6,450.5L461.8,446.1L459.8,444.6L458.3,442.4L458.0,440.5L457.4,438.6L457.4,433.8L455.3,432.6L455.7,430.4L453.8,428.1L452.6,426.7L450.8,425.6L450.6,423.6L449.6,422.1L447.4,419.8L446.6,418.1L446.3,415.1L445.8,412.8L446.0,410.2L446.0,406.9L444.8,405.2L447.4,402.9L447.5,396.6L449.4,395.3L449.0,397.2L451.0,398.5L452.8,396.8L455.1,395.3L457.3,394.7L458.0,397.7L460.4,394.3L466.1,393.7L470.5,394.5L473.1,393.2L475.2,395.3L474.1,397.2L472.7,399.1L472.8,400.9L473.5,402.8L474.8,404.1L476.9,405.7L478.3,407.1L478.6,409.4L478.6,412.6L479.8,415.4L475.2,417.0L477.5,418.8L478.0,421.7L477.8,425.3L478.3,428.3L480.5,430.8L482.7,431.4L487.7,429.9L490.9,428.7L495.9,429.0L498.9,430.1L500.9,431.8L502.9,431.8L503.9,430.1L507.3,429.0L509.9,427.7L511.9,426.6L518.3,426.6L520.6,427.7L522.6,429.7L526.9,432.5L529.9,434.6L532.3,435.2L533.3,433.5L534.3,431.1L536.3,431.1L537.9,430.4L538.3,428.4L541.6,427.7L543.3,428.4L544.9,425.9L545.9,423.9L548.6,422.2L550.3,420.1L549.6,417.3L549.6,414.6L551.3,413.2L553.6,412.8L556.0,412.8L558.0,411.8L561.0,411.8L562.6,412.8L565.3,413.2L569.0,412.2L571.0,410.8L572.3,408.4L572.6,406.0L574.0,404.2L576.3,403.9L577.0,402.2L578.6,400.8L581.6,400.1L584.3,400.8L586.0,402.9L588.7,403.5L589.3,401.5L591.0,397.3L596.0,397.3L599.0,397.3L600.7,395.3L600.0,392.5L596.7,388.4L596.0,386.3L597.7,384.6L597.7,381.8L600.3,380.8L603.7,382.9L606.7,385.3L610.0,387.0L613.3,389.1L617.3,390.1L620.3,391.1L621.0,393.6L621.7,396.3L624.0,396.3L627.0,394.2L630.0,390.8L634.0,389.8L640.6,388.5Z", "x": 571, "y": 442}, {"n": "Tambacounda", "d": "M599.2,225.0L600.1,228.4L602.4,230.5L603.9,233.4L605.7,234.2L607.5,234.6L607.6,236.9L607.7,239.0L609.7,239.9L610.4,242.6L607.6,245.8L606.5,248.2L606.1,250.9L603.1,253.0L602.4,255.0L602.7,257.5L604.0,262.6L604.3,265.0L604.1,270.1L616.1,274.3L616.4,277.3L615.7,279.5L616.8,281.0L618.2,282.2L622.6,283.8L624.2,284.9L625.4,286.6L629.5,296.5L629.8,299.1L629.0,303.8L626.4,312.8L626.4,317.7L627.5,320.8L629.4,322.6L631.5,324.2L633.5,326.7L634.2,328.9L634.2,331.3L633.5,336.0L631.7,341.3L627.9,345.2L618.2,350.7L619.7,352.0L621.3,354.4L623.6,358.9L625.0,363.2L627.6,367.1L629.6,369.5L636.2,374.3L637.9,376.9L639.8,378.3L641.7,378.8L642.3,382.2L640.6,388.5L634.0,389.8L630.0,390.8L627.0,394.2L624.0,396.3L621.7,396.3L621.0,393.6L620.3,391.1L617.3,390.1L613.3,389.1L610.0,387.0L606.7,385.3L603.7,382.9L600.3,380.8L597.7,381.8L597.7,384.6L596.0,386.3L596.7,388.4L600.0,392.5L600.7,395.3L599.0,397.3L596.0,397.3L592.3,396.7L590.3,400.1L588.7,403.5L586.0,402.9L584.3,400.8L581.6,400.1L578.6,400.8L577.0,402.2L576.3,403.9L574.0,404.2L572.6,406.0L572.3,408.4L571.0,410.8L569.0,412.2L565.3,413.2L562.6,412.8L561.0,411.8L559.3,410.8L556.0,412.8L553.6,412.8L551.3,413.2L549.6,414.6L549.6,417.3L550.3,420.1L548.6,422.2L545.9,423.9L544.9,425.9L544.9,428.0L541.6,427.7L539.3,427.3L537.9,430.4L536.3,431.1L534.3,431.1L533.3,433.5L532.3,435.2L529.9,434.6L526.9,432.5L524.3,429.7L520.6,427.7L518.3,426.6L511.9,426.6L509.9,427.7L507.3,429.0L504.9,429.0L502.9,431.8L500.9,431.8L498.9,430.1L495.9,429.0L492.6,428.7L487.7,429.9L482.7,431.4L480.5,430.8L478.3,428.3L477.8,425.3L478.0,421.7L477.5,418.8L475.2,417.8L479.8,415.4L478.4,414.1L479.1,411.0L477.9,408.2L477.7,406.1L475.9,404.5L474.0,404.2L473.2,401.9L472.7,399.1L474.1,397.2L475.2,395.3L474.2,393.4L471.9,393.9L466.1,393.7L461.5,393.7L459.5,397.1L458.8,395.1L455.1,395.3L453.4,396.1L452.2,398.2L449.7,398.1L449.4,395.3L447.5,396.6L447.4,402.9L444.8,404.1L442.7,405.1L441.3,402.9L440.3,400.9L437.6,399.5L437.4,396.9L437.0,394.7L435.5,393.4L436.6,391.4L435.9,389.5L431.7,390.1L429.5,390.0L427.8,388.9L429.0,387.0L429.4,385.1L429.6,383.1L432.2,380.0L431.1,378.1L429.4,377.5L427.5,377.4L425.3,378.4L423.5,377.0L424.0,375.3L424.6,373.0L425.2,371.1L423.1,370.5L420.9,370.8L420.1,372.5L417.8,373.1L415.3,374.2L413.7,370.8L411.2,368.2L408.5,366.8L405.6,365.8L403.2,365.4L399.4,367.0L396.9,367.8L394.9,367.6L391.4,368.3L386.1,371.0L379.6,372.5L377.4,373.4L371.1,377.4L364.4,379.8L362.5,380.3L360.4,380.0L357.7,378.7L349.4,372.7L347.3,370.8L345.1,364.1L344.0,361.9L342.5,359.9L340.3,358.2L335.4,355.9L330.7,355.5L326.1,356.7L319.1,360.7L316.1,360.6L311.5,357.7L308.5,349.2L307.4,347.0L306.0,345.0L304.1,343.5L306.7,338.4L308.0,336.5L309.6,334.8L312.1,334.1L314.2,333.9L320.6,332.0L323.8,329.6L330.5,323.1L331.3,320.3L331.2,318.2L331.6,316.1L333.3,315.3L334.8,314.1L336.3,308.4L336.3,306.4L336.1,304.1L335.0,298.9L334.5,290.0L333.9,287.9L332.5,285.7L329.9,278.1L330.0,256.0L344.1,252.6L349.5,248.7L352.9,244.6L355.0,242.8L356.7,241.9L361.4,240.4L366.4,245.1L367.4,247.3L369.4,248.9L371.3,249.9L420.8,268.8L426.4,269.7L457.5,269.2L488.6,247.1L490.7,246.2L521.4,251.9L526.3,251.8L543.4,249.6L546.2,247.3L555.5,233.1L564.2,211.1L564.4,209.1L563.9,206.4L563.1,204.5L551.1,188.6L555.7,186.5L558.5,186.6L560.8,189.3L567.1,193.0L569.1,194.5L572.9,195.9L575.1,197.7L578.3,208.2L580.0,210.4L583.8,215.0L585.8,216.7L592.9,220.0L599.2,225.0Z", "x": 498, "y": 348}, {"n": "Kolda", "d": "M474.7,474.5L469.6,473.1L432.8,471.7L392.5,471.6L362.9,471.4L352.2,471.4L311.9,471.2L302.8,471.2L271.6,471.1L270.7,463.8L271.7,460.4L273.4,456.6L273.4,451.1L273.4,447.0L271.4,443.5L269.1,440.8L268.7,436.6L269.1,433.5L265.1,430.8L261.4,428.4L261.1,425.6L260.7,421.8L258.4,415.6L256.7,412.8L251.4,411.8L247.4,409.1L246.7,404.9L248.0,400.4L249.0,396.0L249.3,390.8L253.0,390.1L256.8,388.7L260.0,386.6L262.4,383.5L263.1,380.2L263.5,373.0L265.1,370.4L267.7,367.7L270.0,365.2L272.6,364.1L275.7,366.2L280.9,371.0L286.5,375.2L294.0,379.0L297.8,380.0L302.2,380.4L307.7,383.3L309.8,383.9L312.1,384.4L315.6,388.4L318.8,391.2L322.6,392.9L326.7,393.4L330.9,392.9L334.6,391.9L339.2,395.5L341.7,397.3L347.0,397.9L349.7,399.7L351.7,401.9L357.0,404.9L360.0,405.7L363.1,406.0L369.6,405.4L375.7,406.6L379.0,406.4L381.5,405.2L387.0,401.0L388.7,400.3L390.6,400.3L395.5,398.5L400.1,398.5L404.7,397.2L413.2,396.5L418.9,394.0L422.1,389.0L422.5,383.0L419.8,377.4L416.1,374.9L417.8,373.1L419.7,372.9L420.9,370.8L423.1,370.5L424.9,370.7L424.6,373.0L424.0,375.3L423.5,377.0L425.3,378.4L427.5,377.4L429.4,377.5L431.1,378.1L432.8,379.0L430.1,382.1L429.4,384.4L429.3,386.5L428.0,388.4L429.5,390.0L431.7,390.1L434.4,389.6L436.6,389.7L435.6,392.9L437.0,394.7L437.4,396.9L437.1,398.9L438.7,400.3L440.8,401.3L441.5,403.7L443.4,405.2L445.3,405.5L446.1,409.4L446.0,412.1L445.8,414.2L446.4,417.0L447.4,419.8L448.9,421.5L450.6,422.8L450.5,425.0L452.6,426.7L453.8,428.1L455.4,430.0L455.0,432.2L456.7,433.1L458.0,437.5L457.4,439.8L458.3,442.4L459.8,444.6L461.3,445.6L462.3,448.9L462.1,450.7L461.4,452.8L460.2,454.9L460.3,457.0L461.4,458.9L461.6,464.6L460.7,466.9L461.7,468.6L464.1,470.0L466.7,470.7L469.3,470.7L471.4,470.1L474.2,470.4L475.1,472.7L474.7,474.5Z", "x": 376, "y": 413}, {"n": "Sédhiou", "d": "M271.6,471.1L266.1,471.0L262.8,471.5L259.9,472.9L253.3,477.7L246.4,480.9L240.3,485.4L211.3,499.2L207.4,500.1L187.8,498.9L183.7,492.9L182.6,490.4L180.6,487.4L178.9,483.9L178.6,480.8L180.5,481.6L182.8,482.9L190.1,483.0L192.2,485.1L196.7,484.5L199.3,482.2L200.9,481.2L203.3,482.3L205.3,481.4L206.9,482.5L208.8,482.3L210.4,485.3L211.8,486.9L213.6,487.7L216.3,487.5L221.5,485.3L223.5,483.1L227.0,478.5L229.5,477.0L230.6,474.5L228.7,473.3L227.9,469.0L226.9,465.5L226.5,461.8L227.5,458.9L230.4,458.0L233.7,458.0L236.3,456.4L237.6,454.0L239.9,456.3L242.0,456.9L243.5,455.7L243.8,452.4L242.0,454.3L238.6,453.4L236.8,453.2L235.1,454.0L232.3,456.0L230.2,456.5L227.4,456.7L225.1,459.3L225.1,466.1L226.4,470.5L226.7,473.6L223.5,477.7L216.9,484.2L214.1,485.2L211.9,483.8L212.5,480.3L209.1,478.7L201.0,477.4L195.5,480.9L193.5,481.4L191.8,479.4L189.1,479.2L187.2,480.3L184.5,480.2L182.7,479.3L179.9,477.4L180.0,475.2L178.0,474.7L176.0,473.2L174.5,470.1L172.7,466.6L171.9,464.2L172.6,461.5L173.6,454.2L175.6,451.6L176.3,447.8L176.1,444.6L176.1,442.0L181.2,433.7L185.8,424.1L185.1,422.4L182.8,421.4L183.2,419.0L185.2,416.8L186.3,414.9L189.3,414.9L193.5,415.0L194.5,406.0L194.6,404.2L194.8,395.9L196.5,393.5L204.4,392.7L209.6,391.1L218.7,391.8L220.5,391.6L223.9,390.5L226.6,389.0L229.2,388.0L232.8,388.2L245.2,390.8L249.3,390.8L249.0,396.0L248.0,400.4L246.7,404.9L247.4,409.1L251.4,411.8L256.7,412.8L258.4,415.6L260.7,421.8L261.1,425.6L261.4,428.4L265.1,430.8L269.1,433.5L268.7,436.6L269.1,440.8L271.4,443.5L273.4,447.0L273.4,451.1L273.4,456.6L271.7,460.4L270.7,463.8L271.6,471.1Z", "x": 218, "y": 454}, {"n": "Ziguinchor", "d": "M177.6,499.5L175.5,499.1L168.3,496.7L164.3,496.3L155.7,497.8L153.9,498.7L150.5,497.6L148.1,497.6L140.3,501.9L131.2,506.9L127.7,508.3L122.0,508.4L116.1,509.9L114.0,510.0L98.6,508.9L94.4,509.9L91.8,511.8L90.5,508.7L90.0,506.3L87.6,504.3L85.0,501.7L83.8,500.2L83.3,493.8L84.7,491.7L85.8,489.4L91.4,486.0L93.9,485.9L97.4,486.2L101.2,483.8L103.1,481.8L104.3,479.7L108.7,476.5L110.8,479.0L112.4,483.4L114.0,484.4L114.0,482.6L115.2,481.2L117.2,480.6L119.5,481.1L123.3,483.3L126.7,484.2L130.5,486.0L132.4,486.2L134.7,485.1L137.4,481.7L139.4,480.6L142.1,480.7L144.3,481.5L146.6,481.8L149.2,480.2L151.4,480.6L152.7,483.0L161.5,479.6L163.6,479.2L166.3,479.0L168.1,478.5L169.5,477.4L171.2,476.5L173.7,476.6L175.7,477.7L178.7,480.1L178.9,483.9L180.6,487.4L182.6,490.4L183.7,492.9L187.3,498.2L177.6,499.5ZM98.0,414.1L103.0,414.2L121.7,414.3L139.0,414.5L164.1,414.7L178.9,414.8L186.3,414.9L185.2,416.8L183.2,419.0L182.8,421.4L185.1,422.4L185.8,424.1L181.2,433.7L176.1,442.0L176.1,444.6L176.7,446.6L176.1,450.2L174.4,452.8L172.6,461.5L171.9,464.2L171.4,466.1L170.0,469.0L169.0,473.7L165.9,475.8L161.2,476.6L157.7,478.7L155.8,478.8L153.0,478.1L148.7,478.1L145.3,479.4L142.7,479.7L139.0,479.0L136.2,480.3L134.2,482.4L132.4,484.5L127.8,483.0L124.0,480.8L122.2,479.3L121.0,477.5L119.0,476.6L118.6,474.6L120.3,472.8L118.6,470.8L117.6,467.7L116.8,477.4L114.5,475.3L110.3,471.7L109.8,469.4L107.6,471.8L104.7,473.3L102.5,472.2L102.1,469.4L103.7,466.3L106.0,464.0L107.5,461.3L106.7,457.2L106.2,460.4L105.4,462.3L102.0,465.3L100.6,468.0L100.5,470.5L101.3,474.7L101.0,476.6L97.6,478.1L92.6,482.3L88.8,483.6L86.7,482.4L85.8,479.3L85.6,475.3L86.3,471.2L88.1,467.1L91.0,464.8L95.0,466.1L93.5,463.1L91.2,462.6L89.2,463.3L86.8,466.2L84.1,466.8L85.0,464.9L84.1,462.9L86.6,459.4L87.1,457.7L86.5,455.6L85.1,456.9L83.3,455.2L84.3,452.3L88.3,446.2L88.6,443.2L88.1,440.5L88.2,436.7L89.3,431.8L89.6,428.7L89.4,426.7L89.1,423.1L90.2,420.8L92.0,419.0L94.1,415.0L98.0,414.1Z", "x": 126, "y": 471}, {"n": "Saint-Louis", "d": "M294.1,2.4L294.9,4.1L296.1,5.6L298.2,6.0L301.7,5.1L321.1,6.5L326.2,5.4L328.4,5.6L331.6,7.1L334.1,7.3L338.8,6.0L344.7,6.9L347.1,6.8L349.4,5.9L352.4,4.2L355.7,3.6L362.9,6.4L364.3,7.9L363.6,11.4L364.9,12.8L369.2,12.4L370.7,13.8L370.9,15.9L372.6,17.4L375.4,17.6L377.6,18.4L379.5,20.9L383.0,23.5L386.9,28.0L393.6,34.1L397.4,36.3L400.2,39.4L403.4,40.9L405.1,42.3L404.5,44.9L405.6,48.1L406.2,50.2L405.6,52.3L406.0,54.2L408.0,55.2L412.4,56.5L415.1,58.4L416.5,60.2L417.4,63.3L418.7,65.5L420.6,67.0L422.5,67.2L425.2,65.8L427.1,64.4L429.9,60.6L431.7,59.2L433.7,58.9L434.6,60.5L434.0,62.5L433.8,65.3L429.1,75.1L417.5,79.8L415.9,84.1L403.1,95.6L384.9,110.5L368.0,123.7L363.5,120.3L354.8,116.0L345.3,110.9L340.4,104.1L334.6,95.6L321.8,86.6L315.9,87.0L306.7,82.2L304.8,81.5L239.8,81.3L238.9,89.2L221.1,90.4L196.5,62.9L194.1,60.7L191.9,60.7L189.6,62.5L187.5,63.6L186.2,65.5L185.0,67.6L183.5,69.0L162.0,81.1L157.5,84.8L156.1,86.7L155.5,88.4L150.0,91.4L148.1,93.8L146.7,97.7L145.3,99.4L142.0,99.8L140.0,100.1L136.0,102.5L133.8,103.2L131.7,103.6L113.3,104.0L115.5,99.2L116.6,92.7L116.9,80.0L119.2,73.4L121.1,68.7L121.6,60.7L122.5,58.4L124.1,57.0L128.3,56.0L130.1,54.8L131.3,52.2L135.9,32.3L136.5,27.7L137.4,25.5L139.0,23.3L141.1,21.2L143.5,19.7L146.1,19.2L149.8,19.9L152.4,19.8L156.9,16.9L159.6,16.0L162.0,17.0L164.3,19.9L166.2,21.9L168.5,23.0L171.1,23.3L173.8,22.9L175.4,21.9L178.6,22.6L184.7,20.5L190.3,21.3L194.0,20.8L195.9,20.9L201.0,22.5L204.7,22.7L208.3,24.3L210.1,24.8L213.5,24.1L215.1,23.1L217.6,20.8L220.7,19.7L225.6,20.7L228.6,19.9L232.5,14.9L233.9,13.6L235.5,12.9L238.3,13.9L239.7,16.2L242.8,16.8L249.2,14.4L251.0,14.0L254.6,13.9L260.0,14.7L261.8,14.7L274.0,12.8L276.4,11.9L277.7,9.8L275.5,7.3L275.1,4.2L277.7,2.6L280.3,4.2L282.4,6.7L284.9,6.6L286.4,4.6L287.5,1.8L291.2,0.0L294.0,2.2Z", "x": 270, "y": 43}, {"n": "Matam", "d": "M433.8,65.3L435.5,66.0L436.8,67.4L438.5,68.5L443.4,66.9L446.2,66.7L450.9,64.9L456.9,63.7L459.1,62.9L460.7,64.6L458.8,68.2L458.6,70.0L463.9,69.2L466.2,69.8L467.1,71.4L470.8,74.2L471.7,76.0L471.8,78.0L473.6,82.9L475.2,85.2L479.0,88.4L479.9,90.3L479.4,93.3L480.2,95.8L482.2,98.2L483.2,100.0L483.8,102.0L483.8,104.2L483.2,106.2L483.1,108.2L484.5,109.6L486.2,110.7L487.9,112.2L489.2,114.1L489.8,115.9L487.9,119.5L487.3,121.5L488.6,125.4L493.7,124.7L496.2,125.2L498.3,126.7L501.7,127.7L504.3,129.7L505.4,132.7L504.8,137.1L505.0,139.1L506.1,140.7L509.6,141.6L512.9,140.4L514.4,139.1L516.1,138.2L519.7,138.8L520.7,140.7L521.2,143.9L522.7,146.2L523.4,148.0L523.4,152.0L523.9,153.9L524.8,155.7L526.2,157.2L533.0,161.8L534.4,163.3L535.1,165.3L532.7,167.2L528.8,166.8L528.3,169.1L530.9,171.7L532.9,172.9L536.4,172.4L538.8,172.7L540.4,174.2L540.7,176.1L540.1,179.1L540.5,181.1L543.5,182.3L547.8,186.4L550.8,187.7L563.1,204.5L563.9,206.4L564.4,209.1L564.2,211.1L555.5,233.1L546.2,247.3L544.8,248.9L526.3,251.8L521.4,251.9L490.7,246.2L488.6,247.1L458.8,268.6L426.4,269.7L420.8,268.8L371.3,249.9L369.4,248.9L367.4,247.3L366.4,245.1L361.4,240.4L356.7,241.9L355.0,242.8L352.9,244.6L349.5,248.7L344.1,252.6L330.0,256.0L330.2,254.2L330.0,251.4L327.5,249.9L309.0,244.4L306.0,243.0L303.9,241.1L308.2,237.9L309.9,228.5L314.8,225.1L318.9,216.6L314.0,205.5L310.7,194.0L318.5,191.0L331.3,189.3L340.3,186.6L335.4,184.2L337.5,171.4L341.2,155.2L331.7,156.5L312.8,146.7L316.9,140.3L317.7,119.0L321.0,117.7L326.8,115.6L331.3,112.6L340.4,104.1L345.3,110.9L354.8,116.0L363.5,120.3L368.0,123.7L384.9,110.5L403.1,95.6L415.9,84.1L417.5,79.8L429.1,75.1L433.8,65.3Z", "x": 447, "y": 154}, {"n": "Kaffrine", "d": "M304.1,343.5L302.0,341.7L297.8,340.4L286.4,339.8L279.6,337.2L277.2,337.1L268.9,340.2L260.3,345.7L257.9,346.3L254.7,342.6L248.7,340.8L243.5,342.8L237.7,340.1L234.4,340.1L229.9,339.7L222.0,336.3L219.6,340.1L217.5,343.5L215.4,344.4L212.5,343.1L209.2,339.7L207.6,336.3L207.6,333.3L208.8,330.3L208.4,327.3L203.5,324.3L199.3,320.1L198.1,317.5L197.7,314.5L196.0,312.4L191.1,311.6L191.1,305.6L191.1,297.9L192.3,293.7L195.2,287.3L197.3,282.2L197.4,270.8L200.5,268.5L203.1,265.2L207.6,260.0L210.5,259.7L213.1,258.4L218.4,254.0L220.8,252.1L223.4,251.6L229.0,250.7L235.0,249.7L239.2,248.6L242.7,244.7L245.1,234.0L254.2,239.5L259.9,241.7L277.3,245.2L281.1,245.6L283.8,244.9L286.0,244.1L296.0,237.8L298.0,236.9L299.9,236.5L303.9,241.1L306.0,243.0L309.0,244.4L327.5,249.9L329.3,250.6L330.2,252.9L330.0,256.0L329.9,278.1L332.5,285.7L333.9,287.9L334.5,290.0L335.0,298.9L336.1,304.1L336.3,306.4L336.3,308.4L335.3,313.2L334.3,314.8L332.2,315.7L331.2,318.2L331.3,320.3L330.8,322.6L323.8,329.6L321.1,331.7L315.3,333.4L313.6,334.0L310.8,334.3L308.0,336.5L306.7,338.4L304.6,342.0Z", "x": 265, "y": 299}, {"n": "Kaolack", "d": "M231.7,358.1L231.2,364.3L229.4,364.9L223.8,364.9L216.7,364.9L209.7,364.9L202.6,364.8L195.6,364.8L188.5,364.8L181.4,364.8L174.4,364.7L167.3,364.7L164.9,364.7L163.9,361.6L162.3,359.5L158.7,356.1L157.1,353.8L156.2,348.3L155.0,345.8L152.4,344.1L148.8,341.1L147.2,338.9L147.2,336.2L148.2,333.8L149.9,332.4L151.1,330.7L152.1,328.9L150.8,319.0L148.7,316.6L146.4,313.6L146.7,311.7L147.9,310.0L148.4,307.8L147.8,303.7L146.3,301.5L144.7,300.2L141.5,298.1L139.6,297.1L132.3,296.9L133.0,294.0L134.2,290.0L139.8,281.5L143.0,277.8L145.4,276.1L149.0,275.8L155.9,274.3L161.7,273.8L163.4,275.0L173.0,276.6L175.4,275.8L177.5,273.6L179.9,272.6L185.4,272.8L193.9,273.1L197.4,270.8L197.3,282.2L195.2,287.3L192.3,293.7L191.1,297.9L191.1,305.6L191.1,311.6L196.0,312.4L197.7,314.5L198.1,317.5L199.3,320.1L203.5,324.3L208.4,327.3L208.8,330.3L207.6,333.3L207.6,336.3L209.2,339.7L212.5,343.1L215.4,344.4L217.5,343.5L219.6,340.1L222.0,336.3L229.9,339.7L234.4,340.1L237.7,340.1L243.5,342.8L238.7,346.4L235.1,350.2L233.9,352.2L232.7,354.7L231.8,357.3Z", "x": 183, "y": 324}, {"n": "Fatick", "d": "M164.9,364.7L160.3,364.7L153.2,364.7L146.1,364.6L139.1,364.6L132.0,364.6L125.0,364.5L117.9,364.5L110.8,364.5L109.7,362.7L109.2,358.2L111.1,356.4L114.0,354.9L116.8,352.6L115.1,351.4L115.9,349.7L116.9,347.9L114.4,346.2L114.7,348.1L114.2,350.4L113.0,352.0L110.5,354.3L108.8,356.0L106.5,356.6L104.3,355.9L102.4,353.8L101.9,351.6L102.8,347.0L103.0,344.1L104.3,341.4L108.4,336.6L109.7,335.3L111.5,336.2L111.3,334.1L115.3,333.4L115.5,335.7L116.3,337.9L117.6,339.2L118.4,336.2L118.2,333.3L117.7,330.9L116.0,330.1L119.1,317.6L119.2,315.7L116.8,319.3L115.7,321.6L114.8,326.5L113.6,329.4L112.1,331.3L109.8,330.9L108.6,332.5L106.6,333.1L104.3,333.4L102.1,334.1L100.5,336.1L99.7,338.2L97.8,339.5L95.9,342.3L93.9,342.6L93.5,340.0L92.2,338.2L90.2,334.8L90.4,332.4L90.5,329.3L90.0,327.5L89.6,323.7L89.7,321.7L90.8,319.8L93.4,317.7L96.2,317.1L99.5,317.5L102.2,318.9L104.9,317.3L106.5,316.4L109.1,317.3L109.0,314.7L111.4,312.8L113.0,311.6L110.0,312.4L107.5,310.9L112.6,307.7L114.4,306.0L117.4,302.3L119.0,300.9L122.7,299.9L124.4,297.6L126.7,297.5L128.6,298.9L130.4,297.8L132.2,296.9L139.6,297.1L141.5,298.1L144.7,300.2L146.3,301.5L147.8,303.7L148.3,306.3L148.3,309.1L146.7,311.7L146.4,313.6L148.7,316.6L150.1,317.8L152.2,327.1L151.7,329.8L149.9,332.4L148.2,333.8L147.2,336.2L147.2,338.9L148.8,341.1L152.4,344.1L154.2,345.2L155.7,346.8L156.7,352.2L157.7,354.9L162.3,359.5L163.9,361.6L164.5,363.9ZM131.4,296.2L126.0,296.0L122.9,294.8L123.1,292.3L121.3,293.2L120.7,294.9L121.0,296.7L120.9,298.7L118.6,298.2L116.3,298.3L115.6,300.2L112.4,306.4L110.2,308.1L107.7,308.7L105.4,310.9L103.9,313.6L100.2,315.7L97.8,315.2L95.4,314.3L92.6,314.1L95.3,309.2L97.3,307.8L100.5,304.3L97.5,307.1L93.7,307.7L91.9,308.4L93.2,310.0L91.2,313.3L90.5,315.9L87.7,319.4L86.7,323.8L87.2,334.9L85.8,312.4L85.3,309.0L83.4,303.3L82.4,301.3L86.5,299.3L86.5,297.1L86.5,295.0L89.4,292.5L89.5,290.5L89.9,282.5L95.6,265.9L100.3,265.3L102.0,264.5L103.5,262.7L106.1,261.3L109.0,258.7L112.0,254.8L113.4,251.4L114.2,247.8L115.6,245.6L122.1,244.7L131.8,245.2L134.3,246.7L135.9,247.7L143.4,246.6L148.4,246.9L152.2,248.2L154.7,249.7L157.1,251.5L171.1,254.2L182.2,253.2L186.1,252.2L188.9,250.9L195.5,244.4L196.4,242.0L196.9,232.0L197.8,230.4L199.9,229.3L206.0,233.0L208.4,232.8L211.5,231.7L213.6,231.9L216.3,234.7L220.0,236.3L235.0,242.3L237.7,244.5L239.2,248.6L235.0,249.7L229.0,250.7L223.4,251.6L220.8,252.1L218.4,254.0L213.1,258.4L210.5,259.7L207.6,260.0L203.1,265.2L200.5,268.5L197.4,270.8L193.9,273.1L185.4,272.8L179.9,272.6L177.5,273.6L175.4,275.8L173.0,276.6L163.4,275.0L161.7,273.8L155.9,274.3L149.0,275.8L145.4,276.1L143.0,277.8L139.8,281.5L134.2,290.0L133.0,294.0L131.4,296.2Z", "x": 131, "y": 306}, {"n": "Louga", "d": "M91.0,142.5L98.5,132.6L113.3,107.7L113.7,105.3L131.7,103.6L133.8,103.2L136.0,102.5L138.4,100.7L142.0,99.8L145.3,99.4L146.7,97.7L148.1,93.8L150.0,91.4L154.9,88.9L156.1,86.7L157.5,84.8L161.4,81.5L183.5,69.0L185.0,67.6L186.2,65.5L187.5,63.6L189.6,62.5L191.5,61.1L194.1,60.7L196.5,62.9L219.8,89.6L238.9,89.2L239.8,81.3L304.8,81.5L306.7,82.2L315.9,87.0L321.8,86.6L334.6,95.6L340.4,104.1L331.3,112.6L326.8,115.6L321.0,117.7L317.7,119.0L316.9,140.3L312.8,146.7L331.7,156.5L341.2,155.2L337.5,171.4L335.4,184.2L340.3,186.6L331.3,189.3L318.5,191.0L310.7,194.0L314.0,205.5L318.9,216.6L314.8,225.1L309.9,228.5L308.2,237.9L303.9,241.1L301.3,237.6L298.0,236.9L296.0,237.8L286.0,244.1L283.8,244.9L281.1,245.6L277.3,245.2L259.9,241.7L254.2,239.5L245.1,234.0L241.0,231.5L238.1,228.3L237.4,225.7L236.8,218.7L235.1,217.4L226.1,218.0L223.3,217.2L221.3,215.9L217.7,215.3L211.6,215.5L208.7,216.4L206.7,214.8L206.1,211.7L203.4,208.8L200.5,207.5L198.6,204.5L197.1,203.5L195.6,201.8L195.4,199.6L193.7,198.2L165.8,198.4L163.2,199.0L159.5,202.2L157.1,200.9L154.5,199.9L152.8,198.6L151.6,196.5L151.0,193.6L149.9,191.4L146.6,187.3L144.9,183.5L144.5,181.3L144.9,176.8L144.1,174.0L142.4,170.5L140.0,170.9L138.0,170.2L137.0,163.1L135.5,161.3L132.1,161.7L125.4,160.4L123.3,160.9L121.5,163.2L119.1,166.4L116.6,169.6L116.0,171.3L115.2,173.8L109.5,180.1L107.4,182.9L105.3,183.5L103.8,181.6L103.6,179.6L104.3,177.8L103.2,175.2L100.7,173.9L98.9,172.5L97.5,170.6L96.5,168.6L94.1,167.0L92.5,165.5L92.1,163.3L92.7,158.3L93.5,155.6L95.6,151.5L96.1,149.2L95.5,146.4L91.6,142.9Z", "x": 197, "y": 164}, {"n": "Thiès", "d": "M40.2,210.7L45.2,207.1L63.2,185.4L66.9,180.0L74.8,171.2L90.6,143.1L95.0,145.6L96.1,147.8L95.6,151.5L93.5,155.6L92.7,158.3L92.1,163.3L92.5,165.5L94.1,167.0L96.1,168.1L97.5,170.6L98.9,172.5L100.7,173.9L102.5,174.7L104.0,176.1L104.2,178.3L103.8,181.6L104.8,183.2L107.0,183.2L108.9,181.1L114.6,174.7L115.6,172.6L116.6,169.6L118.4,167.2L120.4,164.5L122.5,161.8L124.5,160.4L130.7,161.8L133.8,161.2L136.2,161.6L137.7,168.7L138.4,170.9L141.0,170.1L143.4,172.8L144.6,175.2L144.7,179.8L144.6,182.3L146.0,186.3L149.9,191.4L151.0,193.6L151.4,195.7L152.8,198.6L154.5,199.9L157.1,200.9L159.5,202.2L158.1,204.4L152.7,207.2L149.9,207.7L147.6,207.1L146.4,205.0L145.8,203.2L143.2,202.0L138.8,198.6L136.9,198.9L134.4,199.3L132.6,199.1L130.2,198.0L101.8,205.1L99.7,206.3L98.6,208.0L97.9,209.8L97.4,212.4L98.8,214.2L100.9,215.0L101.6,216.8L101.5,219.8L101.1,221.7L101.5,223.7L103.3,225.1L104.9,226.7L104.5,229.1L104.3,231.0L106.4,232.8L107.7,234.8L106.9,237.7L105.3,239.5L104.0,241.4L104.4,243.2L106.1,244.5L111.8,247.1L114.2,247.8L113.4,251.4L112.6,253.8L109.0,258.7L107.1,260.7L104.9,261.7L102.4,264.1L100.3,265.3L96.6,265.5L89.9,282.5L88.3,289.2L89.9,290.9L86.5,295.0L86.5,297.1L86.5,299.3L83.3,300.4L81.3,299.1L78.8,297.2L75.8,296.5L74.1,293.8L73.2,287.5L72.4,285.5L69.4,281.8L67.6,281.1L67.0,279.1L67.7,275.5L67.2,272.3L65.9,270.2L62.3,266.6L54.2,262.7L52.9,261.3L48.3,253.7L45.3,245.7L44.1,244.0L46.2,227.9L45.7,225.7L43.9,222.7L43.5,218.9L42.7,216.1L40.4,210.8Z", "x": 102, "y": 216}, {"n": "Dakar", "d": "M44.1,244.0L40.7,239.3L37.4,236.3L35.5,234.9L33.2,233.9L30.8,233.5L28.9,233.0L24.1,230.4L19.6,229.6L16.3,229.2L13.5,229.4L10.9,231.2L13.3,232.8L12.4,234.5L12.0,236.4L11.7,238.4L9.4,238.3L1.8,228.7L0.0,227.1L18.8,222.0L24.3,217.5L40.2,210.7L42.7,216.1L43.4,218.2L43.5,221.6L45.7,225.7L46.2,227.9L44.1,243.9Z", "x": 27, "y": 230}, {"n": "Diourbel", "d": "M217.7,215.3L220.8,215.6L222.4,216.7L225.0,217.8L233.6,217.2L236.0,217.6L237.4,225.7L238.1,228.3L241.0,231.5L245.1,234.0L242.7,244.7L239.2,248.6L237.7,244.5L235.0,242.3L220.0,236.3L216.3,234.7L213.6,231.9L211.5,231.7L208.4,232.8L206.0,233.0L200.3,228.9L198.4,230.0L197.1,231.4L196.4,242.0L195.8,243.9L189.4,250.6L186.1,252.2L182.2,253.2L172.7,254.2L158.7,252.0L156.0,251.0L153.3,248.7L148.4,246.9L144.6,246.5L137.5,247.8L134.9,247.1L133.4,245.8L122.1,244.7L117.0,245.2L114.2,247.8L111.8,247.1L106.1,244.5L104.4,243.2L104.0,241.4L105.3,239.5L106.9,237.7L107.8,235.5L107.3,233.6L105.3,232.3L104.3,230.0L104.9,227.8L104.2,225.8L102.2,224.7L101.4,223.1L101.2,221.0L101.6,216.8L100.9,215.0L98.8,214.2L97.5,213.0L97.9,209.8L98.6,208.0L99.7,206.3L101.8,205.1L129.2,197.2L131.6,198.8L133.4,199.3L136.0,199.1L137.8,198.5L142.7,201.7L145.0,202.8L146.4,204.3L146.8,206.2L148.9,207.6L151.4,207.6L158.1,204.4L159.5,202.2L163.2,199.0L165.8,198.4L193.7,198.2L195.4,199.6L195.6,201.8L197.1,203.5L198.6,204.5L199.3,206.3L203.4,208.8L205.3,210.1L206.2,213.3L208.7,216.4L211.6,215.5L217.7,215.3Z", "x": 164, "y": 225}];
+const MAPW = 700, MAPH = 515;
+const DEPTS = {"Dakar":["Dakar","Guédiawaye","Keur Massar","Pikine","Rufisque"],"Thiès":["Thiès","Mbour","Tivaouane"],"Diourbel":["Diourbel","Bambey","Mbacké"],"Fatick":["Fatick","Foundiougne","Gossas"],"Kaolack":["Kaolack","Guinguinéo","Nioro du Rip"],"Kaffrine":["Kaffrine","Birkelane","Koungheul","Malem-Hodar"],"Louga":["Louga","Kébémer","Linguère"],"Saint-Louis":["Saint-Louis","Dagana","Podor"],"Matam":["Matam","Kanel","Ranérou-Ferlo"],"Tambacounda":["Tambacounda","Bakel","Goudiry","Koumpentoum"],"Kédougou":["Kédougou","Salémata","Saraya"],"Kolda":["Kolda","Médina Yoro Foulah","Vélingara"],"Sédhiou":["Sédhiou","Bounkiling","Goudomp"],"Ziguinchor":["Ziguinchor","Bignona","Oussouye"]};
+(function(){
+'use strict';
+const KEY='cse-v1-essentielle-demo';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Number(n).toLocaleString('fr-FR');
+const dt=iso=>iso?new Date(iso).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+const ago=d=>new Date(Date.now()-d*864e5).toISOString();
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+
+/* ---------- Données de démonstration ---------- */
+const CAT={NIV:['Niveleuse','Terrassement'],DMP:['Dumper','Terrassement'],PEL:['Pelle hydraulique','Terrassement'],CHA:['Chargeuse','Terrassement'],COM:['Compacteur','Terrassement'],BUL:['Bulldozer','Terrassement'],CAM:['Camion benne','Véhicule'],PIC:['Pick-up','Véhicule'],CIT:['Camion-citerne','Véhicule'],GEL:['Groupe électrogène','Équipement'],BET:['Bétonnière','Équipement'],CPR:['Compresseur','Équipement']};
+const CATS=['Terrassement','Véhicule','Équipement'];
+const CHANT=[
+['C01','Route Tambacounda – Dialacoto','Tambacounda','actif',62],['C02','Piste rurale Kédougou – Saraya','Kédougou','actif',35],
+['C03','Voirie Pikine – Thiaroye','Dakar','actif',78],['C04','Bassin de rétention de Rufisque','Dakar','actif',45],
+['C05','Route Mbour – Joal','Thiès','actif',55],['C06','Échangeur de Tivaouane','Thiès','actif',20],
+['C07','Digue de la Langue de Barbarie','Saint-Louis','actif',68],['C08','Route Podor – Ndioum','Saint-Louis','actif',40],
+['C09','Piste et forage de Linguère','Louga','actif',30],['C10','Route Matam – Kanel','Matam','actif',50],
+['C11','Marché central de Kaolack','Kaolack','actif',72],['C12','Route Kaffrine – Koungheul','Kaffrine','actif',25],
+['C13','Pont de Foundiougne','Fatick','actif',58],['C14','Voie Touba – Mbacké','Diourbel','actif',64],
+['C15','Route Kolda – Vélingara','Kolda','actif',38],['C16','Piste Sédhiou – Goudomp','Sédhiou','préparation',5],
+['C17','Route Ziguinchor – Oussouye','Ziguinchor','actif',47],['C18','Plateforme de Diamniadio','Dakar','préparation',10]
+].map(c=>({id:c[0],nom:c[1],region:c[2],statut:c[3],avanc:c[4]}));
+const NOMS=['Moussa Diop','Cheikh Ba','Abdoulaye Fall','Ousmane Sy','Modou Gueye','Mamadou Sow','Pape Ndiaye','Idrissa Kane','Samba Thiam','Lamine Cissé'];
+/* code, marque modèle, région (dépôt si non affectée), chantier, statut, heures, prochain entretien */
+const MROWS=[
+['NIV-014','Caterpillar 140K','','C01','ok',6410,6500],['DMP-031','Bell B30E','','C01','ok',494,500],['DMP-032','Bell B30E','','C01','ok',1980,2000],['PEL-003','Hitachi ZX210','','C01','panne',2650,2700],
+['CHA-004','Komatsu WA320','','C02','ok',1200,1500],['CAM-021','Renault Kerax','','C02','ok',3400,4000],
+['COM-002','Bomag BW213','','C03','ok',880,1000],['PIC-006','Toyota Hilux','','C03','panne',5200,5500],['GEL-001','Perkins 80 kVA','','C03','ok',560,750],
+['PEL-005','JCB JS220','','C04','ok',2100,2500],['DMP-040','Volvo A30','','C04','ok',900,1000],
+['BET-001','Liebherr Mobilmix','','C18','ok',310,500],['CIT-003','Mercedes Actros','','C18','ok',2800,3000],
+['NIV-009','Komatsu GD655','','C05','ok',3300,3500],['COM-006','Hamm 3412','','C05','ok',1450,1500],['CAM-008','Renault Kerax','','C05','ok',4100,4500],
+['PEL-007','Caterpillar 320','','C06','ok',780,1000],['GEL-004','Cummins 100 kVA','','C06','ok',220,500],
+['CHA-007','Caterpillar 950','','C07','repar',2950,3000],['DMP-018','Bell B25E','','C07','ok',1750,2000],['PEL-011','Komatsu PC200','','C07','ok',3020,3500],
+['CAM-015','Renault Kerax','','C08','ok',2600,3000],['NIV-021','Caterpillar 140M','','C08','ok',1900,2000],
+['CPR-002','Atlas Copco XAS','','C09','ok',410,500],['PIC-011','Toyota Hilux','','C09','ok',3100,3500],['BUL-004','Caterpillar D6','','C09','ok',4300,4500],
+['GEL-002','Perkins 60 kVA','','C10','panne',1500,1500],['CAM-030','Renault Kerax','','C10','ok',3900,4000],['PEL-014','Hitachi ZX210','','C10','ok',1250,1500],
+['COM-004','Bomag BW213','','C11','repar',2400,2500],['BET-003','Liebherr Mobilmix','','C11','ok',1100,1500],['PIC-014','Mitsubishi L200','','C11','ok',2200,2500],
+['NIV-017','Caterpillar 140K','','C12','ok',2500,3000],['DMP-025','Volvo A30','','C12','ok',1300,1500],['CHA-011','Komatsu WA320','','C12','ok',950,1000],
+['PEL-016','Caterpillar 320','','C13','ok',2000,2500],['CAM-033','Renault Kerax','','C13','ok',3700,4000],['GEL-006','Perkins 80 kVA','','C13','ok',640,750],
+['COM-008','Hamm 3412','','C14','ok',700,1000],['PIC-018','Toyota Hilux','','C14','ok',1800,2000],
+['BUL-002','Komatsu D65','','C15','repar',5100,5500],['DMP-044','Bell B30E','','C15','ok',1000,1500],['NIV-025','Komatsu GD655','','C15','ok',2300,2500],
+['CHA-015','Caterpillar 950','','C16','ok',400,500],['CAM-037','Renault Kerax','','C16','ok',2900,3000],
+['CAM-012','Renault Kerax','','C17','panne',4800,5000],['PEL-019','Komatsu PC200','','C17','ok',1600,2000],['CIT-007','Mercedes Actros','','C17','ok',3300,3500],
+['PEL-021','Hitachi ZX130','Dakar','','ok',150,500],['CAM-050','Renault Kerax','Thiès','','ok',620,1000],['NIV-030','Caterpillar 140M','Kaolack','','ok',200,500]
+];
+const PIECES=[['FIL-H01','Filtre hydraulique',12],['FIL-M02','Filtre à huile moteur',20],['HUI-15W','Huile moteur 15W40 (20 L)',15],['HUI-HYD','Huile hydraulique (20 L)',10],['COU-B05','Courroie alternateur',6],['DEM-24V','Démarreur 24 V',2],['JNT-V01','Joint de vérin',8],['BAT-12V','Batterie 12 V 150 Ah',5],['FIL-A03','Filtre à air',14],['PNE-R20','Pneu 12.00 R20',4],['FLX-H10','Flexible hydraulique',9],['AMP-L24','Ampoule / phare 24 V',25]].map(p=>({ref:p[0],nom:p[1],stock:p[2]}));
+
+function seed(){
+  const chantiers=CHANT.map(c=>({...c}));
+  const machines=MROWS.map((r,i)=>{
+    const k=r[0].slice(0,3),ch=chantiers.find(c=>c.id===r[3]);
+    return {id:r[0],nom:CAT[k][0],cat:CAT[k][1],marque:r[1],region:ch?ch.region:r[2],chantier:ch?ch.id:null,statut:r[4],heures:r[5],proch:r[6],
+      chauffeur:r[0]==='DMP-031'?'Moussa Diop':NOMS[i%NOMS.length],immobDepuis:r[4]==='ok'?null:ago(1+(i%5)+.3)};
+  });
+  const I=[];
+  const add=(m,type,desc,statut,dj,extra)=>I.push(Object.assign({id:uid('I'),m,type,desc,statut,t:ago(dj),debut:null,fin:null,par:null,cr:[],pieces:[]},extra||{}));
+  add('PEL-003','Corrective','Fuite d’huile sur le vérin de flèche','a_faire',2);
+  add('PIC-006','Corrective','Boîte de vitesses : passage des rapports difficile','a_faire',3);
+  add('CAM-012','Corrective','Surchauffe moteur, voyant allumé','a_faire',1);
+  add('GEL-002','Corrective','Ne démarre plus, alternateur suspect','a_faire',4);
+  add('CHA-007','Corrective','Démarreur défaillant','en_cours',3,{debut:ago(1.5),par:'Ibrahima Sarr',cr:[{t:ago(1.4),par:'Ibrahima Sarr',txt:'Démarreur déposé, test banc en cours.'}]});
+  add('COM-004','Corrective','Vibrations anormales du rouleau','en_cours',4,{debut:ago(2),par:'Ibrahima Sarr',cr:[{t:ago(1.8),par:'Ibrahima Sarr',txt:'Roulement du balourd à remplacer.'}]});
+  add('BUL-002','Corrective','Fuite hydraulique sur le vérin de lame','en_cours',5,{debut:ago(3),par:'Ibrahima Sarr'});
+  add('DMP-031','Préventive','Vidange moteur à 500 h','a_faire',1);
+  add('NIV-014','Préventive','Vidange moteur 6250 h','fermee',20,{debut:ago(19.5),fin:ago(19.3),par:'Ibrahima Sarr',cr:[{t:ago(19.4),par:'Ibrahima Sarr',txt:'Vidange et filtres changés. RAS.'}],pieces:[{ref:'HUI-15W',nom:'Huile moteur 15W40 (20 L)',qty:2,t:ago(19.4)},{ref:'FIL-M02',nom:'Filtre à huile moteur',qty:1,t:ago(19.4)}]});
+  add('DMP-032','Corrective','Courroie d’alternateur cassée','fermee',12,{debut:ago(11.8),fin:ago(11.6),par:'Ibrahima Sarr',cr:[{t:ago(11.7),par:'Ibrahima Sarr',txt:'Courroie remplacée, charge batterie OK.'}],pieces:[{ref:'COU-B05',nom:'Courroie alternateur',qty:1,t:ago(11.7)}]});
+  add('CAM-008','Préventive','Graissage et contrôle des freins','fermee',30,{debut:ago(29.8),fin:ago(29.7),par:'Ibrahima Sarr',cr:[{t:ago(29.7),par:'Ibrahima Sarr',txt:'Plaquettes à 40 %, prochain contrôle dans 500 h.'}]});
+  const decl=[
+    {id:uid('D'),m:'DMP-031',type:'heures',txt:'Relevé du compteur : 480 h',t:ago(3),par:'Moussa Diop',vu:true},
+    {id:uid('D'),m:'DMP-031',type:'heures',txt:'Relevé du compteur : 494 h',t:ago(1),par:'Moussa Diop',vu:true},
+    {id:uid('D'),m:'DMP-031',type:'incident',txt:'Rétroviseur droit cassé sur la piste (Incident mineur)',t:ago(2),par:'Moussa Diop',vu:true},
+    {id:uid('D'),m:'PIC-011',type:'incident',txt:'Pneu avant éclaté en bord de piste (Incident mineur)',t:ago(.6),par:'Samba Thiam',vu:false}
+  ];
+  return {v:1,
+    ui:{profil:'resp',vue:'carte',region:null,cat:'toutes',dispo:'toutes',pRegion:'',pq:'',mFilter:'ouvertes'},
+    users:{chauffeur:{nom:'Moussa Diop',machine:'DMP-031'},meca:{nom:'Ibrahima Sarr'},resp:{nom:'Aïssatou Ndiaye'}},
+    machines,chantiers,interventions:I,decl,pieces:PIECES.map(p=>({...p}))};
+}
+
+/* ---------- État central ---------- */
+let S=load();
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.v===1&&o.machines)return o}}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const U=()=>S.ui;
+const P={chauffeur:'Chauffeur',meca:'Mécanicien',resp:'Responsable'};
+const NAVS={
+ chauffeur:[['carte','Carte du Sénégal','Carte','map'],['mon','Mon espace','Mon espace','user']],
+ meca:[['carte','Carte du Sénégal','Carte','map'],['maint','Maintenance','Maintenance','wrench'],['mon','Mon espace','Mon espace','user']],
+ resp:[['carte','Carte du Sénégal','Carte','map'],['parc','Parc matériel','Parc','truck'],['chant','Chantiers','Chantiers','site'],['maint','Maintenance','Maintenance','wrench'],['mon','Mon espace','Mon espace','user']]
+};
+const IC={map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.8-.6-.6-2.8z"/>',truck:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7zM6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01"/>',site:'<path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ---------- Calculs ---------- */
+const mById=id=>S.machines.find(m=>m.id===id);
+const cById=id=>S.chantiers.find(c=>c.id===id);
+const immob=m=>m.statut!=='ok';
+const stLab=m=>m.statut==='ok'?'Disponible':m.statut==='panne'?'En panne':'En réparation';
+const stBadge=m=>`<span class="badge ${m.statut==='ok'?'b-ok':m.statut==='panne'?'b-pan':'b-rep'}">${m.statut==='ok'?'✓':m.statut==='panne'?'■':'◧'} ${stLab(m)}</span>`;
+function passe(m){const u=U();if(u.cat!=='toutes'&&m.cat!==u.cat)return false;if(u.dispo==='dispo'&&immob(m))return false;if(u.dispo==='immob'&&!immob(m))return false;return true}
+const filt=()=>S.machines.filter(passe);
+function duree(iso){if(!iso)return '';const h=(Date.now()-new Date(iso))/36e5;return h<48?Math.max(1,Math.round(h))+' h':Math.round(h/24)+' j'}
+function alertes(){
+  const a=[];
+  S.machines.filter(immob).forEach(m=>a.push({k:'imm',m:m.id,txt:`<b>${esc(m.id)}</b> ${esc(m.nom)} immobilisée à ${esc(m.region)} depuis ${duree(m.immobDepuis)}`}));
+  S.machines.filter(m=>m.statut==='ok'&&m.heures>=m.proch-10).forEach(m=>a.push({k:'ent',m:m.id,txt:`<b>${esc(m.id)}</b> : entretien ${m.heures>=m.proch?'dépassé':'à prévoir'} (${nf(m.heures)} h / ${nf(m.proch)} h)`}));
+  S.decl.filter(d=>d.type==='incident'&&!d.vu).forEach(d=>a.push({k:'inc',m:d.m,id:d.id,txt:`Incident sur <b>${esc(d.m)}</b> : ${esc(d.txt)}`}));
+  return a;
+}
+function regionStats(n,fl){
+  const ms=(fl===false?S.machines:filt()).filter(m=>m.region===n);
+  return {ms,n:ms.length,ok:ms.filter(m=>!immob(m)).length,im:ms.filter(immob).length,ch:S.chantiers.filter(c=>c.region===n)};
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,3800)}
+
+/* ---------- Rendu ---------- */
+function render(){
+  const u=U(),nav=NAVS[u.profil];
+  if(!nav.some(n=>n[0]===u.vue))u.vue='carte';
+  $('#profils').innerHTML=Object.keys(P).map(k=>`<button type="button" data-act="profil" data-p="${k}" aria-pressed="${u.profil===k}">${P[k]}</button>`).join('');
+  $('#nav').innerHTML='<ul>'+nav.map(n=>`<li><button type="button" data-act="nav" data-v="${n[0]}" ${u.vue===n[0]?'aria-current="page"':''} aria-label="${n[1]}">${ico(n[3])}<span>${n[2]}</span></button></li>`).join('')+'</ul>';
+  const V={carte:vCarte,parc:vParc,chant:vChant,maint:vMaint,mon:vMon}[u.vue];
+  $('#main').innerHTML=V();
+  document.title='CSE Essentielle · '+nav.find(n=>n[0]===u.vue)[2]+' (démonstration)';
+}
+function kpis(){
+  const im=S.machines.filter(immob).length;
+  return `<div class="kpis"><div class="kpi"><b>${S.machines.length}</b><span>machines</span></div><div class="kpi"><b>${S.chantiers.filter(c=>c.statut==='actif').length}</b><span>chantiers actifs</span></div><div class="kpi ${im?'alert':''}"><b>${im}</b><span>immobilisées</span></div></div>`;
+}
+function alertBox(max){
+  if(U().profil==='chauffeur')return '';
+  const a=alertes();
+  if(!a.length)return '<div class="card alerts"><h2>Alertes</h2><p class="sub">Aucune alerte.</p></div>';
+  return `<section class="card alerts" aria-label="Alertes principales"><h2>Alertes principales (${a.length})</h2><ul>${a.slice(0,max).map(x=>`<li><span>${x.txt}</span> <button class="btn alt sm" data-act="fiche" data-m="${x.m}">Voir</button></li>`).join('')}</ul></section>`;
+}
+function filters(){
+  const u=U();
+  const c=['toutes',...CATS],d=[['toutes','Toutes'],['dispo','Disponibles'],['immob','Immobilisées']];
+  return `<div class="chips" role="group" aria-label="Filtrer par catégorie"><span class="lab">Catégorie</span>${c.map(x=>`<button type="button" class="chip" data-act="fcat" data-v="${x}" aria-pressed="${u.cat===x}">${x==='toutes'?'Toutes':x}</button>`).join('')}</div>
+  <div class="chips" role="group" aria-label="Filtrer par disponibilité"><span class="lab">État</span>${d.map(x=>`<button type="button" class="chip" data-act="fdisp" data-v="${x[0]}" aria-pressed="${u.dispo===x[0]}">${x[1]}</button>`).join('')}</div>`;
+}
+function vCarte(){
+  const u=U();
+  const paths=REGIONS.map(r=>{
+    const st=regionStats(r.n),sel=u.region===r.n;
+    const lbl=`${r.n} : ${st.n} machine${st.n>1?'s':''}, ${st.ch.length} chantier${st.ch.length>1?'s':''}${st.im?`, ${st.im} immobilisée${st.im>1?'s':''}`:''}`;
+    return `<path class="reg${sel?' sel':''}" data-act="region" data-r="${esc(r.n)}" d="${r.d}" fill-rule="evenodd" ${sel?'':`fill="${st.im?'url(#hatch)':'#E3F0E7'}"`} role="button" tabindex="0" aria-pressed="${sel}" aria-label="${esc(lbl)}"><title>${esc(lbl)}</title></path>`;
+  }).join('');
+  const labels=REGIONS.map(r=>{
+    const sel=u.region===r.n,st=regionStats(r.n);
+    const lx=r.n==='Dakar'?-34:r.x,ly=r.n==='Dakar'?262:r.y,anc=r.n==='Dakar'?'start':'middle';
+    const px=r.n==='Dakar'?-18:r.x-(st.im?15:0),py=r.n==='Dakar'?286:r.y+22;
+    let s=`<text class="rl${sel?' sel':''}" x="${lx}" y="${ly}" text-anchor="${anc}">${esc(r.n)}</text>`;
+    s+=`<g style="pointer-events:none"><circle cx="${px}" cy="${py}" r="12" fill="#fff" stroke="#00703A" stroke-width="2"/><text x="${px}" y="${py+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#004d28">${st.n}</text></g>`;
+    if(st.im)s+=`<g style="pointer-events:none"><circle cx="${px+28}" cy="${py}" r="12" fill="#0f2b1b" stroke="#fff" stroke-width="2"/><text x="${px+28}" y="${py+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">!</text></g>`;
+    return s;
+  }).join('');
+  const map=`<svg viewBox="-40 -10 ${MAPW+50} ${MAPH+20}" role="group" aria-label="Carte du Sénégal : 14 régions, activez une région pour voir le détail"><defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#E3F0E7"/><rect width="3.2" height="9" fill="#4f8a68"/></pattern></defs>${paths}${labels}</svg>`;
+  const reglist=`<ul class="reglist" aria-label="Liste des 14 régions">${REGIONS.map(r=>{const st=regionStats(r.n);return `<li><button type="button" data-act="region" data-r="${esc(r.n)}" aria-pressed="${u.region===r.n}">${esc(r.n)}<small>${st.n} machine${st.n>1?'s':''}${st.im?` · ${st.im} immob.`:''}</small></button></li>`}).join('')}</ul>`;
+  return `<h1>Carte du Sénégal</h1>${kpis()}${alertBox(3)}${filters()}
+  <div class="mapgrid"><div><div class="card mapbox">${map}<div class="legend"><span><i style="background:#E3F0E7"></i>Région</span><span><i style="background:repeating-linear-gradient(45deg,#E3F0E7 0 3px,#4f8a68 3px 6px)"></i>Machine immobilisée</span><span><i style="background:var(--g)"></i>Sélection</span></div></div>${reglist}</div>
+  <section class="card panel" id="panel" aria-live="polite">${vPanel()}</section></div>`;
+}
+function mRow(m){
+  const c=cById(m.chantier);
+  return `<li><button type="button" class="row" data-act="fiche" data-m="${m.id}"><span class="t"><b>${esc(m.id)} · ${esc(m.nom)}</b><small>${esc(m.marque)} · ${c?esc(c.nom):'Au dépôt'}</small></span>${stBadge(m)}</button></li>`;
+}
+function vPanel(){
+  const u=U();
+  if(!u.region){
+    const rs=REGIONS.map(r=>({r:r.n,s:regionStats(r.n)})).filter(x=>x.s.im);
+    return `<h2 tabindex="-1">Vue nationale</h2><p class="sub">Touchez une région de la carte (ou de la liste) pour voir ses chantiers et ses machines.</p>
+    <h3>Régions avec machines immobilisées</h3>${rs.length?`<ul class="list" style="margin-top:8px">${rs.map(x=>`<li><button type="button" class="row" data-act="region" data-r="${esc(x.r)}"><span class="t"><b>${esc(x.r)}</b><small>${x.s.im} immobilisée${x.s.im>1?'s':''} sur ${x.s.n}</small></span><span class="badge b-pan">!</span></button></li>`).join('')}</ul>`:'<p class="sub">Aucune pour ce filtre.</p>'}`;
+  }
+  const st=regionStats(u.region),all=regionStats(u.region,false);
+  return `<button type="button" class="btn alt sm" data-act="back">← Vue nationale</button>
+  <h2 id="ptitle" tabindex="-1" style="margin-top:12px">${esc(u.region)}</h2>
+  <div class="stats"><div><b>${all.ch.length}</b><span>chantiers</span></div><div><b>${st.n}</b><span>machines</span></div><div><b>${st.ok}</b><span>disponibles</span></div><div class="im"><b>${st.im}</b><span>immobilisées</span></div></div>
+  ${(u.cat!=='toutes'||u.dispo!=='toutes')?'<p class="meta">Les machines sont filtrées (catégorie / état).</p>':''}
+  <h3>Chantiers (${all.ch.length})</h3>
+  ${all.ch.length?`<ul class="list" style="margin:8px 0 14px">${all.ch.map(c=>{const n=S.machines.filter(m=>m.chantier===c.id).length;return `<li class="row"><span class="t"><b>${esc(c.nom)}</b><small>${esc(c.statut)} · ${n} machine${n>1?'s':''} · avancement ${c.avanc} %</small></span></li>`}).join('')}</ul>`:'<p class="sub" style="margin:6px 0 14px">Aucun chantier dans cette région.</p>'}
+  <h3>Machines (${st.n})</h3>
+  ${st.ms.length?`<ul class="list" style="margin-top:8px">${st.ms.map(mRow).join('')}</ul>`:'<div class="empty" style="margin-top:8px">Aucune machine ne correspond aux filtres.</div>'}`;
+}
+function vParc(){
+  const u=U(),q=u.pq.toLowerCase();
+  const ms=filt().filter(m=>(!u.pRegion||m.region===u.pRegion)&&(!q||(m.id+' '+m.nom+' '+m.marque).toLowerCase().includes(q)));
+  return `<h1>Parc matériel</h1>
+  <div class="grid2"><div class="field"><label for="pq">Rechercher</label><input id="pq" type="search" value="${esc(u.pq)}" placeholder="Code, type, marque" data-in="pq"></div>
+  <div class="field"><label for="pr">Région</label><select id="pr" data-in="pRegion"><option value="">Toutes les régions</option>${REGIONS.map(r=>`<option ${u.pRegion===r.n?'selected':''}>${esc(r.n)}</option>`).join('')}</select></div></div>
+  ${filters()}<p class="sub" role="status">${ms.length} machine${ms.length>1?'s':''}</p>
+  <ul class="list cols">${ms.map(m=>{const c=cById(m.chantier);return `<li><button type="button" class="row" data-act="fiche" data-m="${m.id}"><span class="t"><b>${esc(m.id)} · ${esc(m.nom)}</b><small>${esc(m.region)} · ${c?esc(c.nom):'Au dépôt'} · ${nf(m.heures)} h</small></span>${stBadge(m)}</button></li>`}).join('')||'<li class="empty">Aucune machine.</li>'}</ul>`;
+}
+function vChant(){
+  return `<h1>Chantiers</h1><div class="list cols" style="display:grid">${S.chantiers.map(c=>{
+    const ms=S.machines.filter(m=>m.chantier===c.id),im=ms.filter(immob).length;
+    return `<details class="card"><summary style="min-height:44px;cursor:pointer;display:flex;flex-direction:column;justify-content:center"><b>${esc(c.nom)}</b><span class="meta">${esc(c.region)} · ${esc(c.statut)} · ${ms.length} machine${ms.length>1?'s':''}${im?` · ${im} immobilisée${im>1?'s':''}`:''}</span></summary>
+    <div class="bar" style="margin:8px 0" role="img" aria-label="Avancement ${c.avanc} %"><i style="width:${c.avanc}%"></i></div><p class="meta">Avancement ${c.avanc} %</p>
+    ${ms.length?`<ul class="list" style="margin-top:8px">${ms.map(mRow).join('')}</ul>`:'<p class="sub">Aucune machine affectée.</p>'}</details>`}).join('')}</div>`;
+}
+function interCard(i,act){
+  const m=mById(i.m),tl={a_faire:'À faire',en_cours:'En cours',fermee:'Terminée'}[i.statut];
+  const bc={a_faire:'b-n',en_cours:'b-rep',fermee:'b-ok'}[i.statut];
+  const btns=act?(i.statut==='a_faire'?`<button class="btn sm" data-act="istart" data-i="${i.id}">▶ Commencer</button>`:i.statut==='en_cours'?`<button class="btn alt sm" data-act="icr" data-i="${i.id}">✎ Compte rendu</button><button class="btn alt sm" data-act="ipieces" data-i="${i.id}">⚙ Pièces</button><button class="btn dark sm" data-act="iclose" data-i="${i.id}">✔ Clôturer</button>`:''):'';
+  return `<article class="card inter"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(i.m)} · ${esc(m?m.nom:'')}</b><span class="badge ${bc}">${tl}</span><span class="badge b-n">${esc(i.type)}</span></div>
+  <div>${esc(i.desc)}</div><div class="meta">${m?esc(m.region)+' · ':''}créée le ${dt(i.t)}${i.debut?' · début '+dt(i.debut):''}${i.fin?' · fin '+dt(i.fin):''}${i.par?' · '+esc(i.par):''}</div>
+  ${i.cr.length?`<div><b>Comptes rendus</b><ul>${i.cr.map(c=>`<li>${esc(c.txt)} <span class="meta">(${dt(c.t)})</span></li>`).join('')}</ul></div>`:''}
+  ${i.pieces.length?`<div><b>Pièces utilisées</b><ul>${i.pieces.map(p=>`<li>${p.qty} × ${esc(p.nom)}</li>`).join('')}</ul></div>`:''}
+  ${btns?`<div class="btns">${btns}</div>`:''}</article>`;
+}
+function immobTable(){
+  const ms=S.machines.filter(immob);
+  return `<section class="card"><h2>Suivi des immobilisations (${ms.length})</h2>${ms.length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Machine</th><th>Région</th><th>État</th><th>Depuis</th></tr></thead><tbody>${ms.map(m=>`<tr><td><button class="linkbtn" data-act="fiche" data-m="${m.id}">${esc(m.id)}</button></td><td>${esc(m.region)}</td><td>${stBadge(m)}</td><td>${duree(m.immobDepuis)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">Aucune machine immobilisée.</p>'}</section>`;
+}
+function vMaint(){
+  const u=U(),meca=u.profil==='meca';
+  const l=S.interventions.filter(i=>u.mFilter==='ouvertes'?i.statut!=='fermee':i.statut==='fermee').sort((a,b)=>new Date(b.t)-new Date(a.t));
+  return `<h1>Maintenance</h1>${u.profil==='resp'?immobTable()+'<div style="height:12px"></div>':''}
+  <div class="chips" role="group" aria-label="Interventions"><button class="chip" data-act="mf" data-v="ouvertes" aria-pressed="${u.mFilter==='ouvertes'}">À réaliser / en cours</button><button class="chip" data-act="mf" data-v="fermees" aria-pressed="${u.mFilter==='fermees'}">Terminées</button></div>
+  ${u.profil==='resp'?'<p class="sub">Consultation : les interventions sont conduites par les mécaniciens.</p>':''}
+  <div class="grid2">${l.map(i=>interCard(i,meca)).join('')||'<div class="empty">Aucune intervention.</div>'}</div>`;
+}
+function vMon(){
+  const p=U().profil,usr=S.users[p];
+  const head=`<h1>Mon espace</h1><div class="card" style="margin-bottom:12px"><b>${esc(usr.nom)}</b><div class="sub">Profil ${P[p].toLowerCase()} (démonstration)</div></div>`;
+  if(p==='chauffeur'){
+    const m=mById(usr.machine),c=cById(m.chantier);
+    const mine=S.decl.filter(d=>d.par===usr.nom).sort((a,b)=>new Date(b.t)-new Date(a.t)).slice(0,6);
+    const ic={heures:'⏱ Heures',panne:'■ Panne',incident:'! Incident'};
+    return head+`<section class="card" style="margin-bottom:12px"><h2>Ma machine</h2><div class="row" style="border:0;padding:0"><span class="t"><b style="font-size:18px">${esc(m.id)} · ${esc(m.nom)}</b><small>${esc(m.marque)} · ${esc(m.region)}${c?' · '+esc(c.nom):''}</small><small>Compteur : ${nf(m.heures)} h</small></span>${stBadge(m)}</div>
+    ${immob(m)?'<p class="err" style="margin-top:10px">Votre machine est immobilisée : le mécanicien s\'en occupe.</p>':''}
+    <div class="btns" style="margin-top:12px"><button class="btn" data-act="dheures" ${immob(m)?'disabled':''}>⏱ Déclarer les heures</button><button class="btn dark" data-act="dpanne" ${immob(m)?'disabled':''}>■ Signaler une panne</button><button class="btn alt" data-act="dinc">! Déclarer un incident</button></div></section>
+    <section class="card"><h2>Mes dernières déclarations</h2>${mine.length?`<ul class="list">${mine.map(d=>`<li class="row"><span class="t"><b>${ic[d.type]}</b><small>${esc(d.txt)}</small><small>${dt(d.t)} · ${esc(d.m)}</small></span></li>`).join('')}</ul>`:'<p class="sub">Aucune déclaration.</p>'}</section>`;
+  }
+  if(p==='meca'){
+    const op=S.interventions.filter(i=>i.statut!=='fermee'),pan=S.machines.filter(immob);
+    return head+`<section style="margin-bottom:12px"><h2>Interventions à réaliser (${op.length})</h2><div class="grid2">${op.map(i=>interCard(i,true)).join('')||'<div class="empty">Rien à faire.</div>'}</div></section>
+    <section class="card"><h2>Machines en panne ou en réparation (${pan.length})</h2><ul class="list cols">${pan.map(mRow).join('')||'<li class="empty">Aucune.</li>'}</ul></section>`;
+  }
+  const dispo=S.machines.filter(m=>m.statut==='ok');
+  return head+alertBox(8)+`<section class="card" style="margin:12px 0"><h2>Affecter une machine à un chantier</h2><form id="fAff" novalidate><div class="grid2"><div class="field"><label for="af-m">Machine disponible</label><select id="af-m" required>${dispo.map(m=>`<option value="${m.id}">${esc(m.id)} · ${esc(m.nom)} (${esc(m.region)})</option>`).join('')}</select></div>
+  <div class="field"><label for="af-c">Chantier</label><select id="af-c" required>${S.chantiers.map(c=>`<option value="${c.id}">${esc(c.nom)} (${esc(c.region)})</option>`).join('')}</select></div></div><p class="err" id="afErr" role="alert"></p><button class="btn" type="submit">Affecter</button></form></section>
+  <div class="btns"><button class="btn alt" data-act="nav" data-v="maint">Voir les interventions</button><button class="btn alt" data-act="nav" data-v="parc">Consulter le parc</button></div>`;
+}
+
+/* ---------- Fenêtres ---------- */
+const dlg=$('#dlg');
+function openDlg(title,html){$('#dlgT').textContent=title;$('#dlgB').innerHTML=html;if(!dlg.open)dlg.showModal();const f=$('#dlgB input,#dlgB select,#dlgB textarea,#dlgB button');if(f)f.focus()}
+function ask(o,cb){
+  const f=o.fields.map((x,k)=>{
+    const id='f'+k;let c;
+    if(x.type==='select')c=`<select id="${id}" name="${x.name}">${x.options.map(op=>`<option value="${esc(op[0])}">${esc(op[1])}</option>`).join('')}</select>`;
+    else if(x.type==='textarea')c=`<textarea id="${id}" name="${x.name}" ${x.req?'required':''}></textarea>`;
+    else c=`<input id="${id}" name="${x.name}" type="${x.type||'text'}" ${x.min!=null?`min="${x.min}"`:''} value="${esc(x.value==null?'':x.value)}" ${x.req?'required':''} ${x.type==='number'?'inputmode="numeric"':''}>`;
+    return `<div class="field"><label for="${id}">${esc(x.label)}</label>${c}${x.hint?`<span class="meta">${esc(x.hint)}</span>`:''}</div>`;
+  }).join('');
+  openDlg(o.title,`${o.info?`<p class="sub">${o.info}</p>`:''}<form id="dform" novalidate>${f}<p class="err" id="derr" role="alert"></p><div class="btns"><button class="btn" type="submit">${o.ok||'Valider'}</button><button class="btn alt" type="button" data-act="close">Annuler</button></div></form>`);
+  $('#dform').onsubmit=e=>{e.preventDefault();const v={};new FormData(e.target).forEach((val,k)=>v[k]=String(val).trim());const er=cb(v);if(er){$('#derr').textContent=er;return}dlg.close();save();render()};
+}
+function fiche(id){
+  const m=mById(id);if(!m)return;const c=cById(m.chantier),p=U().profil;
+  const hist=S.interventions.filter(i=>i.m===id).sort((a,b)=>new Date(b.t)-new Date(a.t));
+  let act='';
+  if(p==='resp'){act=`<form id="fAff2" novalidate data-m="${m.id}"><div class="field"><label for="a2c">Affecter à un chantier</label><select id="a2c"><option value="">— Au dépôt (non affectée) —</option>${S.chantiers.map(x=>`<option value="${x.id}" ${x.id===m.chantier?'selected':''}>${esc(x.nom)} (${esc(x.region)})</option>`).join('')}</select></div><button class="btn" type="submit">Enregistrer l'affectation</button></form>`}
+  openDlg(`${m.id} · ${m.nom}`,`<dl class="kv"><dt>Référence</dt><dd>${esc(m.id)}</dd><dt>Désignation</dt><dd>${esc(m.nom)} ${esc(m.marque)}</dd><dt>Catégorie</dt><dd>${esc(m.cat)}</dd><dt>Région</dt><dd>${esc(m.region)}</dd><dt>Chantier</dt><dd>${c?esc(c.nom):'Au dépôt'}</dd><dt>État</dt><dd>${stBadge(m)}${immob(m)?' depuis '+duree(m.immobDepuis):''}</dd><dt>Compteur</dt><dd>${nf(m.heures)} h (entretien à ${nf(m.proch)} h)</dd><dt>Chauffeur</dt><dd>${esc(m.chauffeur)}</dd></dl>${act}
+  <h3 style="margin-top:14px">Historique des interventions</h3>${hist.length?`<ul class="list" style="margin-top:8px">${hist.map(i=>`<li class="row"><span class="t"><b>${esc(i.type)} · ${{a_faire:'à faire',en_cours:'en cours',fermee:'terminée'}[i.statut]}</b><small>${esc(i.desc)} · ${dt(i.t)}</small></span></li>`).join('')}</ul>`:'<p class="sub">Aucune intervention.</p>'}`);
+}
+
+/* ---------- Actions ---------- */
+function chauffeurM(){return mById(S.users.chauffeur.machine)}
+function addDecl(m,type,txt){S.decl.push({id:uid('D'),m:m.id,type,txt,t:new Date().toISOString(),par:S.users.chauffeur.nom,vu:type!=='incident'})}
+const A={
+ profil(e){U().profil=e.dataset.p;U().vue='carte';U().region=null;save();render()},
+ nav(e){U().vue=e.dataset.v;save();render();window.scrollTo(0,0)},
+ fcat(e){U().cat=e.dataset.v;save();render()},
+ fdisp(e){U().dispo=e.dataset.v;save();render()},
+ mf(e){U().mFilter=e.dataset.v;save();render()},
+ region(e){const u=U();u.region=e.dataset.r;save();render();const t=$('#ptitle');if(t){const pn=$('#panel').getBoundingClientRect();if(pn.top>innerHeight-150||pn.top<0)$('#panel').scrollIntoView({behavior:'smooth',block:'start'});t.focus({preventScroll:true})}},
+ back(){U().region=null;save();render();const t=document.querySelector('.reg');if(t)t.focus({preventScroll:true})},
+ fiche(e){fiche(e.dataset.m)},
+ close(){dlg.close()},
+ vu(e){const d=S.decl.find(x=>x.id===e.dataset.id);if(d){d.vu=true;save();render()}},
+ reset(){openDlg('Réinitialiser la démonstration',`<p>Toutes les déclarations et modifications faites sur cet appareil seront effacées et les données de départ seront rechargées.</p><div class="btns"><button class="btn dark" data-act="resetok">Oui, réinitialiser</button><button class="btn alt" data-act="close">Annuler</button></div>`)},
+ resetok(){try{localStorage.removeItem(KEY)}catch(x){}S=seed();dlg.close();render();toast('Démonstration réinitialisée.')},
+ dheures(){const m=chauffeurM();ask({title:'Déclarer les heures',info:`${esc(m.id)} · compteur actuel : ${nf(m.heures)} h`,fields:[{name:'h',label:'Relevé du compteur (heures)',type:'number',min:m.heures,value:m.heures,req:1}]},v=>{const h=Number(v.h);if(!isFinite(h)||v.h==='')return 'Saisissez le relevé du compteur.';if(h<m.heures)return `Le relevé ne peut pas être inférieur à ${m.heures} h.`;if(h>m.heures+1000)return 'Relevé trop élevé : vérifiez la valeur.';addDecl(m,'heures',`Relevé du compteur : ${nf(h)} h (+${nf(h-m.heures)} h)`);m.heures=h;toast('Heures enregistrées.')})},
+ dpanne(){const m=chauffeurM();ask({title:'Signaler une panne',info:`${esc(m.id)} sera immobilisée et le mécanicien sera prévenu.`,ok:'Signaler la panne',fields:[{name:'k',label:'Type de panne',type:'select',options:['Moteur','Hydraulique','Électrique','Pneus ou chenilles','Freins','Autre'].map(x=>[x,x])},{name:'d',label:'Que s\'est-il passé ?',type:'textarea',req:1}]},v=>{if(!v.d)return 'Décrivez la panne en quelques mots.';m.statut='panne';m.immobDepuis=new Date().toISOString();S.interventions.push({id:uid('I'),m:m.id,type:'Corrective',desc:`${v.k} : ${v.d}`,statut:'a_faire',t:new Date().toISOString(),debut:null,fin:null,par:null,cr:[],pieces:[]});addDecl(m,'panne',`${v.k} : ${v.d}`);toast('Panne signalée : machine immobilisée.')})},
+ dinc(){const m=chauffeurM();ask({title:'Déclarer un incident',ok:'Envoyer',fields:[{name:'k',label:'Type d\'incident',type:'select',options:['Accident','Dégradation ou vol','Blessure','Environnement','Autre'].map(x=>[x,x])},{name:'d',label:'Description',type:'textarea',req:1}]},v=>{if(!v.d)return 'Décrivez l\'incident.';addDecl(m,'incident',`${v.d} (${v.k})`);toast('Incident déclaré au responsable.')})},
+ istart(e){const i=S.interventions.find(x=>x.id===e.dataset.i),m=mById(i.m);i.statut='en_cours';i.debut=new Date().toISOString();i.par=S.users.meca.nom;if(m.statut==='ok'){m.statut='repar';m.immobDepuis=i.debut}else m.statut='repar';save();render();toast('Intervention commencée.')},
+ icr(e){const i=S.interventions.find(x=>x.id===e.dataset.i);ask({title:'Compte rendu',info:esc(i.m)+' · '+esc(i.desc),fields:[{name:'t',label:'Ce qui a été fait',type:'textarea',req:1}]},v=>{if(!v.t)return 'Écrivez le compte rendu.';i.cr.push({t:new Date().toISOString(),par:S.users.meca.nom,txt:v.t});toast('Compte rendu ajouté.')})},
+ ipieces(e){const i=S.interventions.find(x=>x.id===e.dataset.i);ask({title:'Pièces utilisées',info:esc(i.m)+' · '+esc(i.desc),fields:[{name:'r',label:'Pièce (stock du magasin)',type:'select',options:S.pieces.map(p=>[p.ref,`${p.nom} (stock ${p.stock})`])},{name:'q',label:'Quantité',type:'number',min:1,value:1,req:1}]},v=>{const p=S.pieces.find(x=>x.ref===v.r),q=parseInt(v.q,10);if(!q||q<1)return 'Quantité invalide.';if(q>p.stock)return `Stock insuffisant : ${p.stock} disponible(s).`;p.stock-=q;const ex=i.pieces.find(x=>x.ref===p.ref);if(ex)ex.qty+=q;else i.pieces.push({ref:p.ref,nom:p.nom,qty:q,t:new Date().toISOString()});toast('Pièces enregistrées.')})},
+ iclose(e){const i=S.interventions.find(x=>x.id===e.dataset.i),m=mById(i.m);ask({title:'Clôturer l\'intervention',info:`${esc(m.id)} sera remise en service.`,ok:'Clôturer',fields:[{name:'t',label:'Compte rendu final'+(i.cr.length?' (facultatif)':''),type:'textarea',req:!i.cr.length}]},v=>{if(!i.cr.length&&!v.t)return 'Ajoutez un compte rendu avant de clôturer.';if(v.t)i.cr.push({t:new Date().toISOString(),par:S.users.meca.nom,txt:v.t});i.statut='fermee';i.fin=new Date().toISOString();const reste=S.interventions.some(x=>x.m===m.id&&x.statut==='en_cours'&&x.id!==i.id);if(!reste){m.statut=S.interventions.some(x=>x.m===m.id&&x.statut!=='fermee'&&x.type==='Corrective'&&x.id!==i.id)?'panne':'ok';if(m.statut==='ok')m.immobDepuis=null}toast('Intervention clôturée.')})}
+};
+function affecter(mid,cid){
+  const m=mById(mid),c=cById(cid);if(!m)return 'Choisissez une machine.';
+  if(cid){if(!c)return 'Choisissez un chantier.';m.chantier=c.id;m.region=c.region}else m.chantier=null;
+  save();return null;
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const f=A[t.dataset.act];if(f)f(t)});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('path.reg')){e.preventDefault();A.region(e.target)}
+  else if(e.key==='Escape'&&!dlg.open&&U().region&&U().vue==='carte'){A.back()}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='fAff'){e.preventDefault();const m=$('#af-m').value,c=$('#af-c').value;if(!m){$('#afErr').textContent='Aucune machine disponible.';return}const mm=mById(m),cc=cById(c);affecter(m,c);render();toast(`${mm.id} affectée à ${cc.nom}.`)}
+  else if(e.target.id==='fAff2'){e.preventDefault();const id=e.target.dataset.m,c=$('#a2c').value;affecter(id,c);dlg.close();render();toast(c?`${id} affectée à ${cById(c).nom}.`:`${id} remise au dépôt.`)}
+});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.in;if(!k)return;U()[k]=e.target.value;save();if(k==='pq'){const p=e.target.selectionStart;render();const n=$('#pq');n.focus();n.setSelectionRange(p,p)}else render()});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.in==='pRegion'){render();$('#pr').focus()}});
+render();
+window.__CSE_V1__={get state(){return S},KEY};
+})();
+</script>
+</body>
+</html>
