@@ -31,9 +31,6 @@ h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:17px;margin:0}
 .nav a{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:14px}
 .nav a.on{background:var(--g2);color:var(--g);font-weight:600}
 .nav a svg{flex:none}
-.chg{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:9px;color:var(--g);text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);margin-bottom:8px}
-.chg:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-@media(max-width:860px){.chg{flex:none;white-space:nowrap;margin:0 4px 0 0}.chg span{font-size:13px}}
 .side .foot{margin-top:auto;font-size:12px;color:var(--mut);padding:8px}
 main{flex:1;padding:24px 28px 60px;display:flex;flex-direction:column;gap:20px}
 @media(max-width:860px){.app{flex-direction:column}.side{position:sticky;top:0;z-index:5;height:auto;flex:none;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);padding:8px 10px;overflow-x:auto;gap:4px}.brand{padding:0 6px 0 0}.brand span{display:none}.nav{display:flex;gap:2px;flex:none}.nav a{flex:none;white-space:nowrap;padding:0 10px}.brand,.logo{flex:none}.nav a span{font-size:13px}.side .foot{display:none}main{padding:16px 14px 60px}}
@@ -69,6 +66,17 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--g3)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:8px}
 .pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:12px;white-space:nowrap;display:inline-block}
 .pg{background:var(--g2);color:var(--g)}.pr{background:var(--red);color:#fff}.pn{background:var(--line2);color:var(--mut)}
+.po{background:light-dark(#FDEBD3,#3a2a12);color:light-dark(#8A4B00,#ffc98a)}.pb{background:light-dark(#E2ECFB,#14243a);color:light-dark(#1F4E9A,#a9c8ff)}
+.trk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.trk li{display:flex;flex-direction:column;gap:2px;font-size:12px;border-top:3px solid var(--line);padding-top:6px}
+.trk li b{font-size:13px;font-weight:600}.trk li.ok{border-color:var(--g)}.trk li.cur{border-color:var(--red)}
+.trk .d{display:none}
+.pk{display:flex;flex-direction:column;max-height:260px;overflow:auto}
+.pkr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.pkr .btn{flex:none;min-height:38px}
+.chg{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:9px;color:var(--g);text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);margin-bottom:8px}
+.chg:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+@media(max-width:860px){.chg{flex:none;white-space:nowrap;margin:0 4px 0 0}.chg span{font-size:13px}}
 .chip{font-size:13px;padding:4px 10px;border-radius:6px;background:var(--g2);color:var(--g);white-space:nowrap}
 .f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
 .f input,.f select,.f textarea{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
@@ -151,6 +159,246 @@ const hh = (n) => num(n, 1) + ' h';
 const dt = (t) => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const day = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
+
+/* ---------- inspections, demandes de fourniture (DF), suivi des dépannages ---------- */
+const FAMILLES = ['Filtration', 'Lubrifiants', 'Hydraulique', 'Moteur', 'Freinage', 'Électricité', 'Pneumatiques', 'Outils d\u2019attaque', 'Divers'];
+const CATALOGUE = [
+  ['FH-01', 'Filtre à huile', 'u', 12000, 40, 'Filtration'], ['FY-02', 'Filtre hydraulique', 'u', 45000, 18, 'Filtration'], ['FA-03', 'Filtre à air', 'u', 28000, 22, 'Filtration'], ['FG-04', 'Filtre à gasoil', 'u', 18000, 30, 'Filtration'],
+  ['HM-10', 'Huile moteur 15W40', 'L', 3750, 600, 'Lubrifiants'], ['HY-11', 'Huile hydraulique', 'L', 3750, 420, 'Lubrifiants'], ['HT-12', 'Huile de transmission', 'L', 4200, 200, 'Lubrifiants'], ['GR-20', 'Graisse multi-usage', 'kg', 4500, 120, 'Lubrifiants'],
+  ['JV-30', 'Kit joints de vérin', 'u', 65000, 4, 'Hydraulique'], ['FL-31', 'Flexible hydraulique HP', 'u', 95000, 6, 'Hydraulique'],
+  ['CR-40', 'Courroie d\u2019alternateur', 'u', 22000, 8, 'Moteur'], ['PF-50', 'Jeu de plaquettes de frein', 'u', 85000, 3, 'Freinage'],
+  ['BT-60', 'Batterie 12 V 180 Ah', 'u', 145000, 2, 'Électricité'], ['PN-80', 'Pneu 17.5R25', 'u', 1250000, 2, 'Pneumatiques'],
+  ['DG-70', 'Dent de godet', 'u', 38000, 10, 'Outils d\u2019attaque'], ['LN-71', 'Couteau de lame de niveleuse', 'u', 210000, 2, 'Outils d\u2019attaque']
+];
+const DFS = { brouillon: ['Brouillon', 'pn'], envoyee: ['Envoyée aux appros', 'po'], validee: ['Validée', 'pg'], commandee: ['Commandée', 'pb'], partielle: ['Réception partielle', 'po'], recue: ['Pièces reçues', 'pg'], cloturee: ['Clôturée', 'pn'], refusee: ['Refusée', 'pr'] };
+const DF_OPEN = ['envoyee', 'validee', 'commandee', 'partielle', 'recue'];
+const ETAT_INS = { bon: 'Bon état', surveiller: 'À surveiller', hs: 'Hors service' };
+const GRAV = ['Mineure', 'Majeure', 'Critique'];
+const dfOf = (id) => S.DF.find((d) => d.id === id);
+const insOf = (id) => S.INS.find((x) => x.id === id);
+const dfTot = (d) => d.lignes.reduce((s, l) => s + (+l.q || 0) * (+l.prix || 0), 0);
+const dfPill = (d) => `<span class="pill ${DFS[d.statut][1]}">${DFS[d.statut][0]}</span>`;
+const dfWait = (mid) => S.DF.filter((d) => d.m === mid && DF_OPEN.includes(d.statut)).sort((a, b) => b.t - a.t)[0];
+const dateOnly = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const daysSince = (t) => Math.max(0, Math.floor((Date.now() - t) / D));
+function nextNum(prefix, list) {
+  const y = new Date().getFullYear(), re = new RegExp('^' + prefix + '-' + y + '-(\\d+)$');
+  const n = list.reduce((mx, x) => { const r = re.exec(x.num || ''); return r ? Math.max(mx, +r[1]) : mx; }, 0) + 1;
+  return prefix + '-' + y + '-' + String(n).padStart(3, '0');
+}
+const lineOf = (p, q) => ({ p: p.id, ref: p.ref, des: p.des, fam: p.fam || 'Divers', q, u: p.u, prix: p.prix, recu: 0 });
+function hist(d, k, txt) { d.h = d.h || []; d.h.push({ k, t: Date.now(), who: S.me, txt }); }
+function migrate() {
+  S.DF = S.DF || []; S.INS = S.INS || []; S.appro = S.appro || { nom: 'Service approvisionnement', email: '' };
+  CATALOGUE.forEach(([ref, des, u, prix, stock, fam]) => { const p = S.P.find((x) => x.ref === ref); if (p) { if (!p.fam) p.fam = fam; } else S.P.push({ id: uid(), ref, des, u, prix, stock, fam }); });
+  S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; });
+}
+
+/* --- suivi en étapes d'une DF --- */
+function tracker(d) {
+  const ins = d.origine && d.origine.ins ? insOf(d.origine.ins) : null;
+  const when = (k) => { const e = (d.h || []).filter((x) => x.k === k).pop(); return e ? e.t : null; };
+  const steps = [];
+  if (ins) steps.push(['Inspection', ins.t]);
+  steps.push(['DF émise', when('emise') || d.t], ['Envoyée aux appros', when('envoyee')], ['Validée', when('validee')], ['Commandée', when('commandee')], ['Pièces reçues', when('recue') || null], ['Clôturée', when('cloturee')]);
+  if (d.statut === 'partielle') steps[steps.length - 2][1] = null;
+  const part = d.statut === 'partielle' ? when('partielle') : null;
+  if (d.statut === 'refusee') return `<div class="banner">Demande refusée le ${dateOnly(when('refusee') || Date.now())}${d.refus ? ' : ' + esc(d.refus) : ''}.</div>`;
+  let cur = steps.findIndex((s) => !s[1]);
+  return `<ol class="trk" aria-label="Avancement de la demande">${steps.map(([l, t], i) => `<li class="${t ? 'ok' : i === cur ? 'cur' : ''}"><span class="d" aria-hidden="true"></span><b>${l}</b><span class="mut">${t ? dateOnly(t) : i === cur && part && l === 'Pièces reçues' ? 'partielle · ' + dateOnly(part) : i === cur ? 'en attente' : ''}</span></li>`).join('')}</ol>`;
+}
+
+/* --- sélecteur de pièces partagé (DF et inspection) --- */
+function picker(ctx, Dr) {
+  const m = mach(Dr.m), mine = new Set((m && m.pieces) || []);
+  const list = S.P.filter((p) => p.fam === Dr.fam).sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || a.des.localeCompare(b.des));
+  const tot = Dr.lignes.reduce((s, l) => s + (+l.q || 0) * (+l.prix || 0), 0);
+  return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="lab">1 · Famille de pièces</span>
+  <div class="chips">${FAMILLES.map((f) => `<button type="button" class="ch ${f === Dr.fam ? 'on' : ''}" data-act="pkFam" data-ctx="${ctx}" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>
+  <span class="lab">2 · Pièces · ${esc(Dr.fam)}</span>
+  <div class="pk">${list.map((p) => `<div class="pkr"><span><b>${esc(p.des)}</b> <span class="mut sm">${esc(p.ref)} · ${fcfa(p.prix)} / ${esc(p.u)} · stock Dakar ${num(p.stock)}</span>${mine.has(p.id) ? ' <span class="chip">Compatible</span>' : ''}</span><button type="button" class="btn" data-act="pkAdd" data-ctx="${ctx}" data-p="${p.id}">+ Ajouter</button></div>`).join('') || '<span class="mut sm">Aucune pièce de cette famille au catalogue.</span>'}</div>
+  <button type="button" class="btn l" data-act="pkFree" data-ctx="${ctx}" style="align-self:flex-start">+ Pièce hors catalogue</button></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px"><span class="lab">3 · Détail des pièces demandées</span>
+  ${Dr.lignes.length ? Dr.lignes.map((l, i) => `<div class="ln a">${l.p ? `<div class="f">Pièce<b style="color:var(--ink);font-size:15px">${esc(l.des)}</b><span>${esc(l.fam)} · ${esc(l.ref)}</span></div><div class="f">Prix estimé<b style="color:var(--ink)">${fcfa(l.prix)} / ${esc(l.u)}</b></div>`
+    : `<label class="f">Désignation<input data-pl="des" data-ctx="${ctx}" data-i="${i}" value="${esc(l.des)}"></label><label class="f">Prix estimé (FCFA)<input type="number" min="0" data-pl="prix" data-ctx="${ctx}" data-i="${i}" value="${esc(l.prix)}"></label>`}
+    <label class="f">Quantité${l.p ? '' : ''}<input type="number" min="1" step="1" data-pl="q" data-ctx="${ctx}" data-i="${i}" value="${esc(l.q)}"></label><button type="button" class="x del" data-act="pkDel" data-ctx="${ctx}" data-i="${i}" aria-label="Retirer la ligne">×</button></div>`).join('') : '<span class="mut sm">Aucune pièce pour l\u2019instant.</span>'}
+  <span class="sm"><b>Montant estimé : ${fcfa(tot)}</b></span></div>`;
+}
+
+/* --- formulaire de DF --- */
+let draftDF = null, draftINS = null;
+function newDF(mid, origine, lignes, motif) {
+  const m = mid ? mach(mid) : S.M[0];
+  draftDF = { id: uid(), num: '', m: m.id, t: Date.now(), dem: S.me, urg: 'Normale', motif: motif || '', origine: origine || { type: 'Panne', ins: null }, lignes: lignes || [], statut: 'brouillon', fam: (lignes && lignes[0] && lignes[0].fam) || 'Filtration', h: [] };
+  dfForm();
+}
+function dfForm() {
+  const d = draftDF, ins = d.origine.ins ? insOf(d.origine.ins) : null;
+  openModal(`${hd((d.num ? 'Modifier ' + esc(d.num) : 'Nouvelle demande de fourniture'))}
+  <div class="grid2"><label class="f">Équipement<select data-db="m" data-ctx="df">${S.M.map((m) => `<option value="${m.id}" ${m.id === d.m ? 'selected' : ''}>${esc(m.code)} · ${esc(m.type)} ${esc(m.marque)}</option>`).join('')}</select></label>
+  <label class="f">Origine<select data-db="otype" data-ctx="df">${['Panne', 'Inspection', 'Maintenance', 'Autre'].map((o) => `<option ${o === d.origine.type ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+  <label class="f">Urgence<select data-db="urg" data-ctx="df">${['Normale', 'Urgente'].map((o) => `<option ${o === d.urg ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+  <label class="f">Demandeur<select data-db="dem" data-ctx="df">${S.I.map((i) => `<option value="${i.id}" ${i.id === d.dem ? 'selected' : ''}>${esc(nomI(i))} · ${esc(i.fct)}</option>`).join('')}</select></label></div>
+  ${ins ? `<span class="chip" style="align-self:flex-start">Liée à l\u2019inspection ${esc(ins.num)} du ${dateOnly(ins.t)}</span>` : ''}
+  <label class="f">Motif<input data-db="motif" data-ctx="df" value="${esc(d.motif)}" placeholder="Ex. fuite sur vérin de benne, machine immobilisée"></label>
+  ${picker('df', d)}
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="dfSave">Enregistrer en brouillon</button><button type="button" class="btn p" data-act="dfSaveSend">Envoyer aux appros</button></div>`);
+}
+function dfStore() {
+  const d = draftDF; delete d.fam;
+  if (!d.num) { d.num = nextNum('DF', S.DF); hist(d, 'emise', d.origine.ins ? 'Demande créée depuis l\u2019inspection ' + (insOf(d.origine.ins) || {}).num : 'Demande créée'); }
+  const i = S.DF.findIndex((x) => x.id === d.id); if (i >= 0) S.DF[i] = d; else S.DF.push(d);
+  if (d.origine.ins) { const ins = insOf(d.origine.ins); if (ins) ins.df = d.id; }
+  save(); return d;
+}
+
+/* --- fiche d'une DF --- */
+function dfSheet(id) {
+  const d = dfOf(id); if (!d) return;
+  const m = mach(d.m) || {}, site = siteOf(d.m), ins = d.origine.ins ? insOf(d.origine.ins) : null, who = (x) => nomI(inter(x));
+  const can = (s) => d.statut === s;
+  const acts = [];
+  if (can('brouillon')) acts.push('<button class="btn" data-act="dfEdit" data-id="' + d.id + '">Modifier</button>', '<button class="btn" data-act="dfDel" data-id="' + d.id + '">Supprimer</button>', '<button class="btn p" data-act="dfSend" data-id="' + d.id + '">Envoyer aux appros</button>');
+  if (can('envoyee')) acts.push('<button class="btn" data-act="dfRefuse" data-id="' + d.id + '">Refuser</button>', '<button class="btn p" data-act="dfValid" data-id="' + d.id + '">Valider (appros)</button>');
+  if (can('validee')) acts.push('<button class="btn p" data-act="dfOrder" data-id="' + d.id + '">Passer commande</button>');
+  if (can('commandee') || can('partielle')) acts.push('<button class="btn p" data-act="dfRecv" data-id="' + d.id + '">Réceptionner les pièces</button>');
+  if (can('recue')) acts.push('<button class="btn p" data-act="dfClose" data-id="' + d.id + '">Clôturer la demande</button>');
+  openModal(`${hd(esc(d.num) + ' · ' + esc(m.code || ''))}
+  <div class="row">${dfPill(d)}${d.urg === 'Urgente' ? '<span class="pill pr">Urgente</span>' : ''}<span class="mut sm">Émise le ${dateOnly(d.t)} par ${esc(who(d.dem))}</span></div>
+  ${tracker(d)}
+  <div class="grid2" style="gap:0 16px;border-top:1px solid var(--line2)">${[['Équipement', (m.code || '') + ' · ' + (m.type || '') + ' ' + (m.marque || '') + ' ' + (m.modele || '')], ['Chantier', site ? site.nom : 'Magasin Dakar'], ['Origine', d.origine.type + (ins ? ' · ' + ins.num : '')], ['Motif', d.motif || '—'], ...(d.cmd ? [['Fournisseur', d.cmd.fourn], ['Bon de commande', d.cmd.bc], ['Livraison prévue', dateOnly(d.cmd.prevue)]] : [])].map(([k, v]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><div class="mut sm">${esc(k)}</div><div style="font-weight:500">${esc(v)}</div></div>`).join('')}</div>
+  ${ins ? `<button class="btn l" data-act="insSheet" data-id="${ins.id}" style="align-self:flex-start">Voir l\u2019inspection ${esc(ins.num)}</button>` : ''}
+  <div class="scroll"><table class="stack"><thead><tr><th>Famille</th><th>Désignation</th><th>Réf.</th><th class="n">Qté</th><th class="n">Reçu</th><th class="n">Prix estimé</th><th class="n">Montant</th></tr></thead><tbody>
+  ${d.lignes.map((l) => `<tr><td class="mut">${esc(l.fam)}</td><td style="font-weight:500">${esc(l.des)}</td><td class="mut">${esc(l.ref || '—')}</td><td class="n">${num(l.q)} ${esc(l.u || 'u')}</td><td class="n" style="${(l.recu || 0) < l.q && ['commandee', 'partielle'].includes(d.statut) ? 'color:var(--redink);font-weight:600' : ''}">${num(l.recu || 0)}</td><td class="n">${fcfa(l.prix)}</td><td class="n">${fcfa(l.q * l.prix)}</td></tr>`).join('')}
+  </tbody></table></div><b>Montant estimé : ${fcfa(dfTot(d))}</b>
+  <div class="row" style="justify-content:flex-end">${d.statut !== 'brouillon' ? '<button class="btn" data-act="dfMail" data-id="' + d.id + '">Préparer l\u2019e-mail</button>' : ''}<button class="btn" data-act="dfXls" data-id="${d.id}">Télécharger Excel</button>${acts.join('')}</div>
+  ${(d.h || []).length ? `<span class="lab">Historique</span>${d.h.slice().reverse().map((x) => `<div class="row sm" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(x.txt)}</span><span class="mut">${dt(x.t)} · ${esc(who(x.who))}</span></div>`).join('')}` : ''}`);
+}
+function smallForm(title, form, id, body) { openModal(`${hd(title)}<form data-form="${form}" data-id="${id}" style="display:flex;flex-direction:column;gap:12px">${body}<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="dfSheet" data-id="${id}">Annuler</button><button class="btn p">Enregistrer</button></div></form>`); }
+const isoDay = (t) => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+
+/* --- e-mail et Excel pour les appros --- */
+function mailOf(d) {
+  const m = mach(d.m) || {}, site = siteOf(d.m);
+  const subject = `Demande de fourniture ${d.num} – ${m.code} (${site ? site.nom : 'Magasin Dakar'})`;
+  const body = `Bonjour,\n\nVeuillez trouver ci-joint la demande de fourniture ${d.num} pour l'équipement ${m.code} (${m.type} ${m.marque} ${m.modele}, n° de série ${m.serie}), chantier ${site ? site.nom : 'Magasin Dakar'}.\nUrgence : ${d.urg}\nOrigine : ${d.origine.type}${d.origine.ins ? ' ' + (insOf(d.origine.ins) || {}).num : ''}\nMotif : ${d.motif || '—'}\n\nPièces demandées :\n${d.lignes.map((l) => `- ${l.q} ${l.u || 'u'} · ${l.des}${l.ref ? ' (' + l.ref + ')' : ''}`).join('\n')}\n\nMontant estimé : ${fcfa(dfTot(d))}\n\nCordialement,\n${nomI(inter(d.dem))}`;
+  return { to: S.appro.email, subject, body };
+}
+function dfMail(id) {
+  const d = dfOf(id), x = mailOf(d);
+  const href = 'mailto:' + encodeURIComponent(x.to || '') + '?subject=' + encodeURIComponent(x.subject) + '&body=' + encodeURIComponent(x.body);
+  openModal(`${hd('E-mail aux appros · ' + esc(d.num))}
+  <div class="f">À<b style="color:var(--ink)">${x.to ? esc(x.to) : 'Adresse du service appro à renseigner dans Réglages'}</b></div>
+  <div class="f">Objet<b style="color:var(--ink)">${esc(x.subject)}</b></div>
+  <label class="f">Message<textarea readonly rows="10" style="min-height:200px;padding:10px;font-size:14px">${esc(x.body)}</textarea></label>
+  <span class="mut sm">Joignez le fichier Excel téléchargé avec « Télécharger Excel ».</span>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="dfSheet" data-id="${d.id}">Retour</button><button class="btn" data-act="copyMail" data-id="${d.id}">Copier le texte</button><a class="btn p" href="${esc(href)}">Ouvrir la messagerie</a></div>`);
+}
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = ko; document.head.appendChild(s); });
+}
+function dfRows(d) {
+  const m = mach(d.m) || {}, site = siteOf(d.m);
+  return d.lignes.map((l) => [d.num, dateOnly(d.t), DFS[d.statut][0], m.code, (m.type || '') + ' ' + (m.marque || '') + ' ' + (m.modele || ''), site ? site.nom : 'Magasin Dakar', nomI(inter(d.dem)), d.urg, l.fam, l.ref || '', l.des, +l.q, l.u || 'u', +l.prix, l.q * l.prix, +(l.recu || 0)]);
+}
+async function dfXls(ids) {
+  const list = ids.map(dfOf).filter(Boolean); if (!list.length) return;
+  try {
+    const X = await loadXLSX(), wb = X.utils.book_new();
+    if (list.length === 1) {
+      const d = list[0], m = mach(d.m) || {}, site = siteOf(d.m), ins = d.origine.ins ? insOf(d.origine.ins) : null;
+      const aoa = [['Demande de fourniture', d.num], ['Date', dateOnly(d.t)], ['Statut', DFS[d.statut][0]], ['Équipement', m.code + ' · ' + m.type + ' ' + m.marque + ' ' + m.modele], ['N° de série', m.serie], ['Chantier', site ? site.nom : 'Magasin Dakar'], ['Origine', d.origine.type + (ins ? ' · ' + ins.num + ' du ' + dateOnly(ins.t) : '')], ['Demandeur', nomI(inter(d.dem))], ['Urgence', d.urg], ['Motif', d.motif || ''], [],
+        ['Famille', 'Référence', 'Désignation', 'Quantité', 'Unité', 'Prix unitaire estimé (FCFA)', 'Montant estimé (FCFA)'], ...d.lignes.map((l) => [l.fam, l.ref || '', l.des, +l.q, l.u || 'u', +l.prix, l.q * l.prix]), [], ['', '', '', '', '', 'Total estimé', dfTot(d)]];
+      const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 34 }, { wch: 10 }, { wch: 8 }, { wch: 24 }, { wch: 22 }];
+      X.utils.book_append_sheet(wb, ws, d.num); X.writeFile(wb, d.num + '_' + m.code + '.xlsx');
+    } else {
+      const head = ['N° DF', 'Date', 'Statut', 'Équipement', 'Désignation équipement', 'Chantier', 'Demandeur', 'Urgence', 'Famille', 'Référence', 'Pièce', 'Quantité', 'Unité', 'Prix unitaire estimé (FCFA)', 'Montant estimé (FCFA)', 'Quantité reçue'];
+      const ws = X.utils.aoa_to_sheet([head, ...list.flatMap(dfRows)]); ws['!cols'] = head.map((h) => ({ wch: Math.max(10, h.length + 2) }));
+      X.utils.book_append_sheet(wb, ws, 'Demandes'); X.writeFile(wb, 'Demandes_de_fourniture_' + isoDay(Date.now()) + '.xlsx');
+    }
+    toast('Fichier Excel téléchargé');
+  } catch (e) { toast('Téléchargement Excel impossible ici (connexion ou navigateur)'); }
+}
+
+/* --- vues --- */
+function vDemandes() {
+  const f = ui.dfF || (ui.dfF = { st: '', site: '' });
+  const list = S.DF.filter((d) => (!f.st || d.statut === f.st) && (!f.site || ((siteOf(d.m) || {}).nom || 'Magasin Dakar') === f.site)).sort((a, b) => b.t - a.t);
+  const sel = (k, label, opts) => `<select data-act="dfFilt" data-k="${k}" aria-label="${label}" style="font-size:14px;min-height:36px;padding:0 8px;border-radius:7px;border:1px solid ${f[k] ? 'var(--g)' : 'var(--line)'};background:${f[k] ? 'var(--g2)' : 'var(--bg)'};color:${f[k] ? 'var(--g)' : 'var(--ink)'}"><option value="">${label}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === f[k] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const open = S.DF.filter((d) => DF_OPEN.includes(d.statut)).length;
+  return `<div class="top"><div><h1>Demandes de fourniture</h1><span class="mut sm">${S.DF.length} demandes · ${open} en cours de traitement</span></div><div class="row"><button class="btn" data-act="dfXlsAll">Exporter en Excel</button><button class="btn p" data-act="newDF">+ Nouvelle demande</button></div></div>
+  <div class="row">${sel('st', 'Statut', Object.entries(DFS).map(([k, v]) => [k, v[0]]))}${sel('site', 'Chantier', ['Magasin Dakar', ...S.C.map((c) => c.nom)].map((n) => [n, n]))}${f.st || f.site ? '<button class="btn l" data-act="dfReset">Réinitialiser</button>' : ''}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Date</th><th>Équipement</th><th>Chantier</th><th>Origine</th><th>Demandeur</th><th class="n">Lignes</th><th class="n">Montant estimé</th><th>Statut</th></tr></thead><tbody>
+  ${list.map((d) => { const m = mach(d.m) || {}, s = siteOf(d.m); return `<tr class="click" data-act="dfSheet" data-id="${d.id}"><td style="font-weight:500;white-space:nowrap">${esc(d.num)}${d.urg === 'Urgente' ? ' <span class="dot" style="background:var(--red);margin:0 0 0 4px" title="Urgente"></span>' : ''}</td><td>${dateOnly(d.t)}</td><td style="white-space:nowrap">${esc(m.code || '—')}</td><td class="mut">${esc(s ? s.nom : 'Magasin Dakar')}</td><td>${esc(d.origine.type)}${d.origine.ins ? ' <span class="mut sm">' + esc((insOf(d.origine.ins) || {}).num || '') + '</span>' : ''}</td><td class="mut">${esc(nomI(inter(d.dem)))}</td><td class="n">${d.lignes.length}</td><td class="n">${fcfa(dfTot(d))}</td><td>${dfPill(d)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="mut">Aucune demande pour ces filtres.</td></tr>'}
+  </tbody></table></div><span class="mut sm">Le fichier Excel d\u2019une demande s\u2019envoie aux appros par e-mail. Les appros valident, la commande est passée, puis les pièces sont réceptionnées au magasin de Dakar jusqu\u2019à la clôture.</span>`;
+}
+function vInspections() {
+  const list = S.INS.slice().sort((a, b) => b.t - a.t);
+  return `<div class="top"><div><h1>Inspections</h1><span class="mut sm">Anomalies relevées sur les machines et pièces à commander</span></div><button class="btn p" data-act="newIns">+ Nouvelle inspection</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Date</th><th>Équipement</th><th>Inspecteur</th><th>État</th><th class="n">Anomalies</th><th>Demande de fourniture</th></tr></thead><tbody>
+  ${list.map((x) => { const m = mach(x.m) || {}, d = x.df ? dfOf(x.df) : null; return `<tr class="click" data-act="insSheet" data-id="${x.id}"><td style="font-weight:500;white-space:nowrap">${esc(x.num)}</td><td>${dateOnly(x.t)}</td><td style="white-space:nowrap">${esc(m.code || '—')}</td><td class="mut">${esc(nomI(inter(x.insp)))}</td><td><span class="pill ${x.etat === 'hs' ? 'pr' : x.etat === 'surveiller' ? 'po' : 'pg'}">${ETAT_INS[x.etat]}${x.immob ? ' · immobilisée' : ''}</span></td><td class="n">${x.anomalies.length}</td><td>${d ? esc(d.num) + ' ' + dfPill(d) : '<span class="mut">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mut">Aucune inspection.</td></tr>'}
+  </tbody></table></div>`;
+}
+function vSuivi() {
+  const open = S.DF.filter((d) => !['cloturee', 'refusee'].includes(d.statut)).sort((a, b) => (b.urg === 'Urgente') - (a.urg === 'Urgente') || a.t - b.t);
+  const done = S.DF.filter((d) => d.statut === 'cloturee').sort((a, b) => b.t - a.t).slice(0, 5);
+  const card = (d) => {
+    const m = mach(d.m) || {}, s = status(d.m), site = siteOf(d.m), ins = d.origine.ins ? insOf(d.origine.ins) : null;
+    const immo = ins && ins.immob ? daysSince(ins.t) : null;
+    const prev = d.cmd && ['commandee', 'partielle'].includes(d.statut) ? d.cmd.prevue : null;
+    return `<button class="mc ${d.urg === 'Urgente' ? 'alert' : ''}" data-act="dfSheet" data-id="${d.id}" style="gap:10px">
+      <span class="row" style="justify-content:space-between"><b>${esc(m.code)} · ${esc(m.type)}</b><span class="row">${dfPill(d)}<span class="pill ${s.cls}">${s.txt}</span></span></span>
+      <span class="mut sm">${esc(site ? site.nom : 'Magasin Dakar')} · ${esc(d.num)} · ${fcfa(dfTot(d))}${immo != null ? ' · <b style="color:var(--redink)">immobilisée depuis ' + immo + ' j</b>' : ''}</span>
+      ${ins ? `<span class="sm">Inspection ${esc(ins.num)} du ${dateOnly(ins.t)} : ${esc(ins.anomalies.map((a) => a.d + ' (' + a.g.toLowerCase() + ')').join(' ; '))}</span>` : d.motif ? `<span class="sm">${esc(d.motif)}</span>` : ''}
+      ${tracker(d)}
+      ${prev ? `<span class="sm" style="${prev < Date.now() ? 'color:var(--redink);font-weight:600' : ''}">Livraison prévue le ${dateOnly(prev)}${prev < Date.now() ? ' · en retard' : ' · dans ' + Math.ceil((prev - Date.now()) / D) + ' j'}</span>` : ''}</button>`;
+  };
+  return `<div class="top"><div><h1>Suivi des dépannages</h1><span class="mut sm">De l\u2019inspection à l\u2019arrivée des pièces · ${open.length} demandes ouvertes</span></div></div>
+  ${open.length ? `<div style="display:flex;flex-direction:column;gap:12px">${open.map(card).join('')}</div>` : '<div class="empty">Aucune demande de fourniture ouverte.</div>'}
+  ${done.length ? `<section style="display:flex;flex-direction:column;gap:8px"><h2>Dernières demandes clôturées</h2><div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Équipement</th><th>Émise le</th><th>Clôturée le</th><th class="n">Délai</th><th class="n">Montant</th></tr></thead><tbody>${done.map((d) => { const c = (d.h || []).filter((x) => x.k === 'cloturee').pop(), st = d.origine.ins ? (insOf(d.origine.ins) || d).t : d.t; return `<tr class="click" data-act="dfSheet" data-id="${d.id}"><td style="font-weight:500">${esc(d.num)}</td><td>${esc((mach(d.m) || {}).code || '')}</td><td>${dateOnly(d.t)}</td><td>${c ? dateOnly(c.t) : '—'}</td><td class="n">${c ? Math.max(0, Math.round((c.t - st) / D)) + ' j' : '—'}</td><td class="n">${fcfa(dfTot(d))}</td></tr>`; }).join('')}</tbody></table></div></section>` : ''}`;
+}
+
+/* --- inspection --- */
+function newIns(mid) {
+  const m = mid ? mach(mid) : S.M[0], site = siteOf(m.id);
+  const me = S.I.find((i) => i.id === S.me && /méca/i.test(i.fct)) || S.I.find((i) => /méca/i.test(i.fct)) || S.I[0];
+  draftINS = { id: uid(), num: '', m: m.id, t: Date.now(), insp: me.id, etat: 'surveiller', immob: false, cpt: Math.round(cptLive(m)), anomalies: [{ d: '', g: 'Majeure' }], lignes: [], df: null, fam: 'Filtration' };
+  insForm();
+}
+function insForm() {
+  const x = draftINS;
+  openModal(`${hd('Inspection')}
+  <div class="grid2"><label class="f">Équipement<select data-db="m" data-ctx="ins">${S.M.map((m) => `<option value="${m.id}" ${m.id === x.m ? 'selected' : ''}>${esc(m.code)} · ${esc(m.type)} ${esc(m.marque)}</option>`).join('')}</select></label>
+  <label class="f">Inspecteur<select data-db="insp" data-ctx="ins">${S.I.map((i) => `<option value="${i.id}" ${i.id === x.insp ? 'selected' : ''}>${esc(nomI(i))} · ${esc(i.fct)}</option>`).join('')}</select></label>
+  <label class="f">État général<select data-db="etat" data-ctx="ins">${Object.entries(ETAT_INS).map(([k, v]) => `<option value="${k}" ${k === x.etat ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+  <label class="f">Compteur relevé (h)<input type="number" data-db="cpt" data-ctx="ins" value="${esc(x.cpt)}"></label></div>
+  <label class="row" style="min-height:44px;font-size:15px;cursor:pointer"><input type="checkbox" data-db="immob" data-ctx="ins" ${x.immob ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--red)"> Machine immobilisée suite aux défauts constatés</label>
+  <div class="card lines"><span class="lab">Anomalies constatées</span>${x.anomalies.map((a, i) => `<div class="ln"><label class="f">Description<input data-ano="d" data-i="${i}" value="${esc(a.d)}" placeholder="Ex. fuite sur vérin de benne"></label><label class="f">Gravité<select data-ano="g" data-i="${i}">${GRAV.map((g) => `<option ${g === a.g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><button type="button" class="x del" data-act="anoDel" data-i="${i}" aria-label="Retirer l\u2019anomalie">×</button></div>`).join('')}<button type="button" class="btn l" data-act="anoAdd" style="align-self:flex-start">+ Ajouter une anomalie</button></div>
+  <span class="lab">Pièces à commander</span>${picker('ins', x)}
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="insSave">Enregistrer l\u2019inspection</button><button type="button" class="btn p" data-act="insSaveDF">Enregistrer et créer la demande de fourniture</button></div>`);
+}
+function insStore() {
+  const x = draftINS; delete x.fam; x.anomalies = x.anomalies.filter((a) => a.d.trim());
+  if (!x.num) x.num = nextNum('INS', S.INS);
+  const i = S.INS.findIndex((y) => y.id === x.id); if (i >= 0) S.INS[i] = x; else S.INS.push(x);
+  if (x.immob || x.etat === 'hs') setState(x.m, 'panne');
+  save(); return x;
+}
+function insSheet(id) {
+  const x = insOf(id); if (!x) return; const m = mach(x.m) || {}, d = x.df ? dfOf(x.df) : null;
+  openModal(`${hd(esc(x.num) + ' · ' + esc(m.code || ''))}
+  <div class="row"><span class="pill ${x.etat === 'hs' ? 'pr' : x.etat === 'surveiller' ? 'po' : 'pg'}">${ETAT_INS[x.etat]}</span>${x.immob ? '<span class="pill pr">Machine immobilisée</span>' : ''}<span class="mut sm">${dt(x.t)} · ${esc(nomI(inter(x.insp)))} · compteur ${hh(x.cpt)}</span></div>
+  <span class="lab">Anomalies</span>${x.anomalies.map((a) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(a.d)}</span><span class="pill ${a.g === 'Critique' ? 'pr' : a.g === 'Majeure' ? 'po' : 'pn'}">${esc(a.g)}</span></div>`).join('') || '<span class="mut sm">Aucune.</span>'}
+  <span class="lab">Pièces à commander</span>${x.lignes.map((l) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(l.des)} <span class="mut sm">${esc(l.fam)}</span></span><span>${num(l.q)} ${esc(l.u || 'u')}</span></div>`).join('') || '<span class="mut sm">Aucune.</span>'}
+  ${d ? `<span class="lab">Demande de fourniture liée</span><button class="mc" data-act="dfSheet" data-id="${d.id}"><span class="row" style="justify-content:space-between"><b>${esc(d.num)}</b>${dfPill(d)}</span>${tracker(d)}</button>` : `<div class="row" style="justify-content:flex-end"><button class="btn p" data-act="insToDF" data-id="${x.id}">Créer la demande de fourniture</button></div>`}`);
+}
+function insToDF(x) {
+  const anos = x.anomalies.map((a) => a.d).join(' ; ');
+  newDF(x.m, { type: 'Inspection', ins: x.id }, x.lignes.map((l) => ({ ...l, recu: 0 })), (x.immob ? 'Machine immobilisée · ' : '') + anos);
+  if (x.anomalies.some((a) => a.g === 'Critique') || x.immob) { draftDF.urg = 'Urgente'; dfForm(); }
+}
+
 /* ---------- données ---------- */
 let S;
 function seed() {
@@ -159,12 +407,10 @@ function seed() {
   const I = [
     ['Mamadou', 'Diop', 'M-1042', 'Cat. 4', 'Chauffeur'], ['Ousmane', 'Ndiaye', 'M-1088', 'Cat. 4', 'Chauffeur'],
     ['Cheikh', 'Fall', 'M-0731', 'Cat. 5', 'Mécanicien'], ['Ibrahima', 'Ba', 'M-1203', 'Cat. 2', 'Agent de chantier'],
-    ['Aliou', 'Sow', 'M-0412', 'Cat. 6', 'Chef de chantier'], ['Fatou', 'Sarr', 'M-0950', 'Cat. 5', 'Magasinière']
+    ['Aliou', 'Sow', 'M-0412', 'Cat. 6', 'Chef de chantier'], ['Fatou', 'Sarr', 'M-0950', 'Cat. 5', 'Magasinière'],
+    ['Moussa', 'Diallo', 'M-0315', 'Cat. 6', 'Responsable appros']
   ].map(([prenom, nom, mat, cat, fct]) => ({ id: uid(), prenom, nom, mat, cat, fct }));
-  const P = [
-    ['FH-01', 'Filtre à huile', 'u', 12000, 40], ['FY-02', 'Filtre hydraulique', 'u', 45000, 18], ['FA-03', 'Filtre à air', 'u', 28000, 22],
-    ['HM-10', 'Huile moteur 15W40', 'L', 3750, 600], ['HY-11', 'Huile hydraulique', 'L', 3750, 420], ['GR-20', 'Graisse multi-usage', 'kg', 4500, 120]
-  ].map(([ref, des, u, prix, stock]) => ({ id: uid(), ref, des, u, prix, stock }));
+  const P = CATALOGUE.map(([ref, des, u, prix, stock, fam]) => ({ id: uid(), ref, des, u, prix, stock, fam }));
   const M = [
     ['NIV-014', 'Niveleuse', 'Caterpillar', '140K', 'CAT0140K', 2019, 6410, 185e6, 30e6, 8],
     ['NIV-015', 'Niveleuse', 'Caterpillar', '140K', 'CAT0140L', 2021, 3120, 195e6, 32e6, 8],
@@ -191,7 +437,6 @@ function seed() {
   }));
   const d31 = M.find((m) => m.code === 'DMP-031');
   d31.cpt = 495 - (now - Math.min(at(0, 7), now - H)) / H;
-  L.push({ id: uid(), m: id('DMP-032'), e: 'panne', t: Math.min(at(0, 10, 30), now - 0.5 * H) });
   const pl = (code, op, seuil, per) => ({ id: uid(), m: id(code), op, seuil, per });
   const plans = [pl('DMP-031', 'Vidange moteur', 500, 250), pl('NIV-014', 'Vidange moteur', 6500, 250), pl('DMP-032', 'Filtres hydrauliques', 2000, 1000), pl('PEL-003', 'Graissage général', 2700, 50)];
   const ints = [
@@ -200,9 +445,25 @@ function seed() {
     { id: uid(), m: id('NIV-014'), type: 'Entretien préventif', desc: 'Vidange moteur 6250 h', statut: 'close', t: at(9, 8), close: at(9, 11),
       mo: [{ i: I[2].id, h: 2 }], pc: [{ p: P[0].id, q: 1, prix: 12000 }, { p: P[3].id, q: 24, prix: 3750 }], ach: [] }
   ];
-  return { v: 1, I, P, M, C, L, plans, ints, cats: { 'Cat. 1': 1500, 'Cat. 2': 2000, 'Cat. 3': 2500, 'Cat. 4': 3000, 'Cat. 5': 3500, 'Cat. 6': 4500 }, hJour: 8, me: I[0].id };
+  const pr = (r) => P.find((p) => p.ref === r), Lg = (r, q, recu = 0) => ({ ...lineOf(pr(r), q), recu });
+  const h = (k, t, who, txt) => ({ k, t, who, txt });
+  const INS = [{ id: uid(), num: 'INS-' + new Date().getFullYear() + '-001', m: id('DMP-032'), t: at(3, 9), insp: I[2].id, etat: 'hs', immob: true, cpt: 1975,
+    anomalies: [{ d: 'Fuite d\u2019huile sur le vérin de benne', g: 'Critique' }, { d: 'Plaquettes de frein avant usées', g: 'Majeure' }], lignes: [Lg('JV-30', 2), Lg('PF-50', 1), Lg('HY-11', 20)], df: null }];
+  const y = new Date().getFullYear(), dfn = (n) => 'DF-' + y + '-' + String(n).padStart(3, '0');
+  const DF = [
+    { id: uid(), num: dfn(1), m: id('CMP-007'), t: at(20, 9), dem: I[4].id, urg: 'Normale', motif: 'Batterie hors d\u2019usage, démarrage impossible', origine: { type: 'Panne', ins: null }, lignes: [Lg('BT-60', 1, 1)], statut: 'cloturee',
+      cmd: { fourn: 'Électro Dakar', bc: 'BC-' + y + '-0388', prevue: at(16, 12) }, h: [h('emise', at(20, 9), I[4].id, 'Demande créée'), h('envoyee', at(20, 9, 30), I[4].id, 'Envoyée au service approvisionnement'), h('validee', at(19, 10), I[6].id, 'Validée'), h('commandee', at(19, 15), I[6].id, 'Commande BC-' + y + '-0388 chez Électro Dakar'), h('recue', at(16, 11), I[5].id, 'Toutes les pièces reçues au magasin de Dakar'), h('cloturee', at(16, 16), I[4].id, 'Demande clôturée')] },
+    { id: uid(), num: dfn(2), m: id('DMP-032'), t: at(3, 11), dem: I[4].id, urg: 'Urgente', motif: 'Machine immobilisée · fuite sur vérin de benne ; plaquettes de frein usées', origine: { type: 'Inspection', ins: INS[0].id }, lignes: INS[0].lignes.map((l) => ({ ...l })), statut: 'commandee',
+      cmd: { fourn: 'Hydro Services Dakar', bc: 'BC-' + y + '-0412', prevue: at(-2, 12) }, h: [h('emise', at(3, 11), I[4].id, 'Demande créée depuis l\u2019inspection ' + INS[0].num), h('envoyee', at(3, 11, 30), I[4].id, 'Envoyée au service approvisionnement'), h('validee', at(2, 10), I[6].id, 'Validée'), h('commandee', at(1, 15), I[6].id, 'Commande BC-' + y + '-0412 chez Hydro Services Dakar')] },
+    { id: uid(), num: dfn(3), m: id('NIV-014'), t: at(1, 10), dem: I[2].id, urg: 'Normale', motif: 'Préparation de la révision des 6 500 h', origine: { type: 'Maintenance', ins: null }, lignes: [Lg('FA-03', 2), Lg('FG-04', 2), Lg('LN-71', 1)], statut: 'envoyee',
+      h: [h('emise', at(1, 10), I[2].id, 'Demande créée'), h('envoyee', at(1, 10, 20), I[2].id, 'Envoyée au service approvisionnement')] },
+    { id: uid(), num: dfn(4), m: id('PEL-003'), t: now - 2 * H, dem: I[2].id, urg: 'Normale', motif: 'Dents de godet cassées', origine: { type: 'Panne', ins: null }, lignes: [Lg('DG-70', 5)], statut: 'brouillon', h: [h('emise', now - 2 * H, I[2].id, 'Demande créée')] }
+  ];
+  INS[0].df = DF[1].id;
+  { const d32 = id('DMP-032'), t0 = at(3, 9); for (let k = L.length - 1; k >= 0; k--) if (L[k].m === d32 && L[k].t >= t0) L.splice(k, 1); L.push({ id: uid(), m: d32, e: 'panne', t: t0 }); }
+  return { v: 2, I, P, M, C, L, plans, ints, DF, INS, appro: { nom: 'Service approvisionnement', email: '' }, cats: { 'Cat. 1': 1500, 'Cat. 2': 2000, 'Cat. 3': 2500, 'Cat. 4': 3000, 'Cat. 5': 3500, 'Cat. 6': 4500 }, hJour: 8, me: I[0].id };
 }
-function load() { try { const r = localStorage.getItem(KEY); if (r) { S = JSON.parse(r); return; } } catch (e) {} S = seed(); }
+function load() { try { const r = localStorage.getItem(KEY); if (r) { S = JSON.parse(r); migrate(); return; } } catch (e) {} S = seed(); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 load();
 
@@ -229,7 +490,7 @@ function planInfo(p) {
 const plansOf = (mid) => S.plans.filter((p) => p.m === mid).map((p) => ({ ...p, ...planInfo(p) })).sort((a, b) => a.reste - b.reste);
 function status(mid) {
   const e = etat(mid), pl = plansOf(mid)[0], site = siteOf(mid);
-  if (e && e.e === 'panne') return { cls: 'pr', txt: 'En panne', red: true, col: 'var(--red)' };
+  if (e && e.e === 'panne') return { cls: 'pr', txt: dfWait(mid) ? 'En panne · attente pièces' : 'En panne', red: true, col: 'var(--red)' };
   if (pl && pl.st === 'j') return { cls: 'pr', txt: 'Maintenance jour J', red: true, col: 'var(--red)' };
   if (pl && pl.st === 'd') return { cls: 'pr', txt: 'Maintenance demain', red: true, col: 'var(--red)' };
   if (!site) return { cls: 'pn', txt: 'Magasin Dakar', col: 'var(--grey)' };
@@ -262,6 +523,9 @@ function machineCosts(m, [from, to]) {
 
 /* ---------- navigation ---------- */
 const ICON = {
+  suivi: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  inspections: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="m9 13 2 2 4-4"/>',
+  demandes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>',
   carte: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
   parc: '<rect x="2" y="9" width="13" height="7" rx="1"/><path d="M15 11h4l3 3v2h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
   chantiers: '<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-6h4v6"/>',
@@ -271,14 +535,14 @@ const ICON = {
   couts: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   reglages: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
 };
-const ROUTES = [['carte', 'Carte'], ['chantiers', 'Chantiers'], ['parc', 'Parc machines'], ['espace', 'Mon espace chantier'], ['magasin', 'Magasin Dakar'], ['equipe', 'Intervenants'], ['couts', 'Coûts'], ['reglages', 'Réglages']];
+const ROUTES = [['carte', 'Carte'], ['chantiers', 'Chantiers'], ['parc', 'Parc machines'], ['espace', 'Mon espace chantier'], ['suivi', 'Suivi des dépannages'], ['inspections', 'Inspections'], ['demandes', 'Demandes de fourniture'], ['magasin', 'Magasin Dakar'], ['equipe', 'Intervenants'], ['couts', 'Coûts'], ['reglages', 'Réglages']];
 const svgI = (k) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 let ui = { region: null, dept: null, commune: null, filt: { type: '', marque: '', aff: '' }, per: '30', sel: null, open: {} };
 function route() { return (location.hash || '#carte').slice(1); }
 function render() {
   const r = route(), base = r.split('-')[0];
   $('#nav').innerHTML = ROUTES.map(([k, l]) => `<a href="#${k}" class="${base === k || (base === 'chantier' && k === 'chantiers') ? 'on' : ''}">${svgI(k)}<span>${l}</span></a>`).join('');
-  const v = { carte: vCarte, chantiers: vChantiers, chantier: vChantier, parc: vParc, espace: vEspace, magasin: vMagasin, equipe: vEquipe, couts: vCouts, reglages: vReglages }[base] || vCarte;
+  const v = { suivi: vSuivi, inspections: vInspections, demandes: vDemandes, carte: vCarte, chantiers: vChantiers, chantier: vChantier, parc: vParc, espace: vEspace, magasin: vMagasin, equipe: vEquipe, couts: vCouts, reglages: vReglages }[base] || vCarte;
   $('#view').innerHTML = v(r);
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -399,8 +663,10 @@ function sheetM(id) {
   ${alert ? `<div class="banner">${esc(alert.op)} ${alert.st === 'j' ? 'à faire aujourd’hui (jour J)' : 'prévue demain'} : seuil ${hh(alert.seuil)}, compteur ${hh(cptLive(m))}.<div style="margin-top:8px"><button class="btn r" data-act="doPlan" data-id="${alert.id}">Faire l'intervention</button></div></div>` : ''}
   <span class="lab">Remontée</span><div class="tog">${t('marche', 'En marche', 'm')}${t('panne', 'En panne', 'p')}${t('arret', 'À l’arrêt', 'a')}</div>
   <span class="mut sm">${e ? 'État depuis ' + dt(e.t) + ' · l’heure est enregistrée automatiquement' : 'Aucune remontée'} · compteur ${hh(cptLive(m))}</span>
+  ${(() => { const w = dfWait(id); return w ? `<button class="mc" data-act="dfSheet" data-id="${w.id}"><span class="row" style="justify-content:space-between"><b>${esc(w.num)} · pièces attendues</b>${dfPill(w)}</span>${w.cmd ? `<span class="sm">Livraison prévue le ${dateOnly(w.cmd.prevue)}</span>` : ''}</button>` : ''; })()}
   <span class="lab">Que voulez-vous faire ?</span>
-  <div class="choice"><button data-act="newInt" data-id="${id}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Intervenir</button>
+  <div class="choice"><button data-act="newIns" data-id="${id}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.inspections}</svg>Inspection</button>
+  <button data-act="newDF" data-id="${id}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.demandes}</svg>Demande de fourniture</button><button data-act="newInt" data-id="${id}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Intervenir</button>
   <button data-act="newPlan" data-id="${id}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Planifier</button></div>
   ${piecesBlock(m, false)}
   ${ps.length ? `<span class="lab">Plannings</span>${ps.map((p) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(p.op)} · à ${hh(p.seuil)}${p.per ? ', puis tous les ' + hh(p.per) : ''}</span><span class="sm" style="${p.st !== 'ok' ? 'color:var(--redink);font-weight:600' : 'color:var(--mut)'}">${p.st === 'j' ? 'jour J' : p.st === 'd' ? 'demain' : 'vers le ' + day(p.eta)}</span></div>`).join('')}` : ''}
@@ -415,7 +681,7 @@ function intForm() {
   openModal(`${hd('Intervention · ' + esc(m.code))}<form data-form="int" style="display:flex;flex-direction:column;gap:12px">
   <div class="grid2"><label class="f">Type<select data-bind="type">${['Réparation', 'Entretien préventif', 'Dépannage sur site'].map((t) => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="f">Description<input data-bind="desc" value="${esc(x.desc)}" placeholder="Ex. remplacement flexible"></label></div>
   <div class="card lines"><span class="lab">Main-d’œuvre</span>${x.mo.map((r, i) => `<div class="ln"><label class="f">Intervenant<select data-line="mo" data-i="${i}" data-f="i">${opt(team, r.i, (a) => nomI(a) + ' · ' + a.cat)}</select></label><label class="f">Heures<input type="number" step="0.5" min="0" data-line="mo" data-i="${i}" data-f="h" value="${r.h}"></label>${del('mo', i)}</div>`).join('')}<button type="button" class="btn l" data-act="addLine" data-k="mo" style="align-self:flex-start">+ Ajouter un intervenant</button><span class="mut sm">Sous-total : ${fcfa(costMO(x))}</span></div>
-  <div class="card lines"><span class="lab">Sorties magasin Dakar</span>${x.pc.map((r, i) => `<div class="ln"><label class="f">Pièce<select data-line="pc" data-i="${i}" data-f="p">${pOpts(m, r.p)}</select></label><label class="f">Quantité<input type="number" step="1" min="0" data-line="pc" data-i="${i}" data-f="q" value="${r.q}"></label>${del('pc', i)}</div>`).join('')}<button type="button" class="btn l" data-act="addLine" data-k="pc" style="align-self:flex-start">+ Ajouter une pièce</button><span class="mut sm">Sous-total : ${fcfa(costPC(x))}</span></div>
+  <div class="card lines"><span class="lab">Sorties magasin Dakar</span>${x.pc.map((r, i) => `<div class="ln"><label class="f">Pièce<select data-line="pc" data-i="${i}" data-f="p">${pOpts(m, r.p)}</select></label><label class="f">Quantité<input type="number" step="1" min="0" data-line="pc" data-i="${i}" data-f="q" value="${r.q}"></label>${del('pc', i)}</div>`).join('')}<span class="row"><button type="button" class="btn l" data-act="addLine" data-k="pc">+ Ajouter une pièce</button><button type="button" class="btn l" data-act="newDF" data-id="${x.m}">Pièce manquante : demande de fourniture</button></span><span class="mut sm">Sous-total : ${fcfa(costPC(x))}</span></div>
   <div class="card lines"><span class="lab">Achats directs sur facture (hors magasin)</span>${x.ach.map((r, i) => `<div class="ln a"><label class="f">Fournisseur<input data-line="ach" data-i="${i}" data-f="f" value="${esc(r.f)}"></label><label class="f">N° facture<input data-line="ach" data-i="${i}" data-f="n" value="${esc(r.n)}"></label><label class="f">Montant (FCFA)<input type="number" min="0" data-line="ach" data-i="${i}" data-f="mt" value="${esc(r.mt)}"></label>${del('ach', i)}</div>`).join('')}<button type="button" class="btn l" data-act="addLine" data-k="ach" style="align-self:flex-start">+ Ajouter une facture</button><span class="mut sm">Sous-total : ${fcfa(costACH(x))}</span></div>
   <div class="row" style="justify-content:space-between"><b style="font-size:17px">Total : ${fcfa(costInt(x))}</b><span class="row"><button type="button" class="btn" data-act="saveInt">Enregistrer (en cours)</button><button class="btn p">Clôturer l'intervention</button></span></div></form>`);
 }
@@ -446,6 +712,7 @@ function vReglages() {
   return `<div class="top"><div><h1>Réglages</h1><span class="mut sm">Valeurs utilisées dans les calculs</span></div></div>
   <form data-form="settings" class="card" style="display:flex;flex-direction:column;gap:14px;max-width:640px">
   <span class="lab">Taux horaire par catégorie (FCFA / h)</span><div class="grid2">${Object.entries(S.cats).map(([k, v]) => `<label class="f">${esc(k)}<input type="number" name="cat:${esc(k)}" value="${v}"></label>`).join('')}</div>
+  <span class="lab">Service approvisionnement (destinataire des demandes de fourniture)</span><div class="grid2"><label class="f">Nom du service<input name="apNom" value="${esc(S.appro.nom)}"></label><label class="f">Adresse e-mail<input name="apMail" type="email" value="${esc(S.appro.email)}" placeholder="appro@entreprise.sn"></label></div>
   <label class="f">Marche moyenne d'une machine (h / jour) · sert à prévoir la date des maintenances<input type="number" name="hJour" value="${S.hJour}"></label>
   <div class="row"><button class="btn p">Enregistrer</button></div></form>
   <div class="card" style="display:flex;flex-direction:column;gap:10px;max-width:640px"><span class="lab">Données de test</span><span class="sm mut">Les données sont enregistrées dans ce navigateur uniquement. Pour nous transmettre vos essais, copiez-les et collez-les dans un e-mail.</span>
@@ -501,7 +768,7 @@ function fiche(id) {
   <div class="row"><span class="pill ${s.cls}">${s.txt}</span><span class="mut sm">Maintenance depuis la mise en service : ${fcfa(c.maint)}</span></div>
   <div class="grid2" style="gap:0 16px;border-top:1px solid var(--line2)">${info.map(([k, v]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><div class="mut sm">${esc(k)}</div><div style="font-weight:500">${esc(v)}</div></div>`).join('')}</div>
   ${piecesBlock(m, true)}
-  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="costM" data-id="${id}">Voir les coûts</button><button class="btn p" data-act="machine" data-id="${id}">Modifier la fiche</button></div>`);
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="newIns" data-id="${id}">Inspection</button><button class="btn" data-act="newDF" data-id="${id}">Demande de fourniture</button><button class="btn" data-act="costM" data-id="${id}">Voir les coûts</button><button class="btn p" data-act="machine" data-id="${id}">Modifier la fiche</button></div>`);
 }
 function openPiece(id) {
   const p = id ? piece(id) : { ref: '', des: '', u: 'u', prix: '', stock: 0 };
@@ -553,6 +820,45 @@ document.addEventListener('click', (ev) => {
   else if (a === 'saveInt') { storeDraft(); save(); closeModal(); render(); toast('Intervention enregistrée, encore ouverte'); }
   else if (a === 'newPlan') planForm(id);
   else if (a === 'costM') costM(id);
+  else if (a === 'newDF') newDF(id || null);
+  else if (a === 'newIns') newIns(id || null);
+  else if (a === 'pkFam' || a === 'pkAdd' || a === 'pkFree' || a === 'pkDel') {
+    const ctx = el.dataset.ctx, Dr = ctx === 'ins' ? draftINS : draftDF;
+    if (a === 'pkFam') Dr.fam = el.dataset.v;
+    else if (a === 'pkAdd') { const p = piece(el.dataset.p), ex = Dr.lignes.find((l) => l.p === p.id); if (ex) ex.q = (+ex.q || 0) + 1; else Dr.lignes.push(lineOf(p, 1)); }
+    else if (a === 'pkFree') Dr.lignes.push({ p: null, ref: '', des: '', fam: Dr.fam, q: 1, u: 'u', prix: 0, recu: 0 });
+    else Dr.lignes.splice(+el.dataset.i, 1);
+    ctx === 'ins' ? insForm() : dfForm();
+  }
+  else if (a === 'dfSave' || a === 'dfSaveSend') {
+    const d = draftDF; d.lignes = d.lignes.filter((l) => l.des.trim() && +l.q > 0);
+    if (!d.lignes.length) { toast('Ajoutez au moins une pièce'); dfForm(); return; }
+    dfStore();
+    if (a === 'dfSaveSend') { d.statut = 'envoyee'; hist(d, 'envoyee', 'Envoyée à ' + (S.appro.nom || 'appros')); save(); render(); dfXls([d.id]); dfMail(d.id); }
+    else { render(); dfSheet(d.id); toast('Demande ' + d.num + ' enregistrée'); }
+  }
+  else if (a === 'dfSheet') dfSheet(id);
+  else if (a === 'dfEdit') { draftDF = JSON.parse(JSON.stringify(dfOf(id))); draftDF.fam = (draftDF.lignes[0] || {}).fam || 'Filtration'; dfForm(); }
+  else if (a === 'dfDel') { S.DF = S.DF.filter((d) => d.id !== id); S.INS.forEach((x) => { if (x.df === id) x.df = null; }); save(); closeModal(); render(); toast('Brouillon supprimé'); }
+  else if (a === 'dfSend') { const d = dfOf(id); d.statut = 'envoyee'; hist(d, 'envoyee', 'Envoyée à ' + (S.appro.nom || 'appros')); save(); render(); dfXls([id]); dfMail(id); }
+  else if (a === 'dfValid') { const d = dfOf(id); d.statut = 'validee'; hist(d, 'validee', 'Validée par le service approvisionnement'); save(); render(); dfSheet(id); toast(d.num + ' validée'); }
+  else if (a === 'dfRefuse') smallForm('Refuser ' + esc(dfOf(id).num), 'dfRefuse', id, '<label class="f">Motif du refus<input name="motif" required></label>');
+  else if (a === 'dfOrder') smallForm('Passer commande · ' + esc(dfOf(id).num), 'dfOrder', id, `<div class="grid2"><label class="f">Fournisseur<input name="fourn" required></label><label class="f">N° bon de commande<input name="bc" required></label><label class="f">Livraison prévue<input name="prevue" type="date" required value="${isoDay(Date.now() + 7 * D)}"></label></div><span class="mut sm">La date proposée garde une marge de 7 jours ; ajustez-la selon le fournisseur.</span>`);
+  else if (a === 'dfRecv') { const d = dfOf(id); smallForm('Réception · ' + esc(d.num), 'dfRecv', id, d.lignes.map((l, i) => `<label class="f">${esc(l.des)} · commandé ${num(l.q)} ${esc(l.u || 'u')}<input type="number" min="0" max="${l.q}" name="r${i}" value="${l.q}"></label>`).join('') + '<span class="mut sm">Indiquez la quantité totale reçue pour chaque pièce. Les pièces du catalogue entrent dans le stock du magasin de Dakar.</span>'); }
+  else if (a === 'dfClose') { const d = dfOf(id); d.statut = 'cloturee'; hist(d, 'cloturee', 'Demande clôturée'); save(); render(); dfSheet(id); toast(d.num + ' clôturée · pensez à remettre la machine en marche'); }
+  else if (a === 'dfMail') dfMail(id);
+  else if (a === 'copyMail') { const x = mailOf(dfOf(id)); navigator.clipboard.writeText('Objet : ' + x.subject + '\n\n' + x.body).then(() => toast('Texte copié'), () => toast('Copie refusée par le navigateur')); }
+  else if (a === 'dfXls') dfXls([id]);
+  else if (a === 'dfXlsAll') { const f = ui.dfF || {}; dfXls(S.DF.filter((d) => (!f.st || d.statut === f.st) && (!f.site || ((siteOf(d.m) || {}).nom || 'Magasin Dakar') === f.site)).map((d) => d.id)); }
+  else if (a === 'dfReset') { ui.dfF = { st: '', site: '' }; render(); }
+  else if (a === 'anoAdd') { draftINS.anomalies.push({ d: '', g: 'Majeure' }); insForm(); }
+  else if (a === 'anoDel') { draftINS.anomalies.splice(+el.dataset.i, 1); insForm(); }
+  else if (a === 'insSave' || a === 'insSaveDF') {
+    const x = insStore(); render();
+    if (a === 'insSaveDF') { if (!x.lignes.length) toast('Inspection enregistrée · ajoutez les pièces dans la demande'); insToDF(x); } else { insSheet(x.id); toast('Inspection ' + x.num + ' enregistrée'); }
+  }
+  else if (a === 'insSheet') insSheet(id);
+  else if (a === 'insToDF') insToDF(insOf(id));
   else if (a === 'addField') openModal(`${hd('Ajouter un champ')}<form data-form="field" style="display:flex;flex-direction:column;gap:12px"><label class="f">Nom du champ<input name="k" required placeholder="Ex. Maître d’ouvrage"></label><label class="f">Valeur<input name="v"></label><div class="row" style="justify-content:flex-end"><button class="btn p">Ajouter</button></div></form>`);
   else if (a === 'piece') { ui.pieceFor = null; openPiece(id); }
   else if (a === 'pieceOld') { const p = id ? piece(id) : { ref: '', des: '', u: 'u', prix: '', stock: 0 }; openModal(`${hd(id ? 'Modifier l’article' : 'Nouvel article')}<form data-form="piece" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Référence<input name="ref" value="${esc(p.ref)}" required></label><label class="f">Désignation<input name="des" value="${esc(p.des)}" required></label><label class="f">Unité<input name="u" value="${esc(p.u)}"></label><label class="f">Prix unitaire (FCFA)<input name="prix" type="number" value="${esc(p.prix)}"></label><label class="f">Stock<input name="stock" type="number" value="${esc(p.stock)}"></label></div><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`); }
@@ -571,6 +877,18 @@ document.addEventListener('change', (ev) => {
     if (k === 'mach' && el.checked && !etat(v)) S.L.push({ id: uid(), m: v, e: 'arret', t: Date.now() });
     ui.open[a] = true; save(); render();
   }
+  else if (a === 'dfFilt') { (ui.dfF = ui.dfF || {})[el.dataset.k] = el.value; render(); }
+  else if (el.dataset.db) {
+    const ctx = el.dataset.ctx, Dr = ctx === 'ins' ? draftINS : draftDF, k = el.dataset.db;
+    if (k === 'otype') { Dr.origine.type = el.value; if (el.value !== 'Inspection') Dr.origine.ins = null; }
+    else if (k === 'immob') Dr.immob = el.checked;
+    else if (k === 'cpt') Dr.cpt = +el.value;
+    else Dr[k] = el.value;
+    if (k === 'm' && ctx === 'ins') Dr.cpt = Math.round(cptLive(mach(el.value)));
+    if (k === 'm' || k === 'etat') ctx === 'ins' ? insForm() : dfForm();
+  }
+  else if (el.dataset.pl) { const Dr = el.dataset.ctx === 'ins' ? draftINS : draftDF, l = Dr.lignes[+el.dataset.i], f = el.dataset.pl; l[f] = f === 'des' ? el.value : Math.max(0, +el.value || 0); if (f !== 'des') el.dataset.ctx === 'ins' ? insForm() : dfForm(); }
+  else if (el.dataset.ano) { draftINS.anomalies[+el.dataset.i][el.dataset.ano] = el.value; }
   else if (el.dataset.bind && draft) { draft[el.dataset.bind] = el.value; }
   else if (el.dataset.line && draft) {
     const r = draft[el.dataset.line][+el.dataset.i], f = el.dataset.f;
@@ -604,7 +922,17 @@ document.addEventListener('submit', (ev) => {
   else if (k === 'plan') { S.plans.push({ id: uid(), m: f.dataset.id, op: d.op, seuil: +d.seuil, per: +d.per || 0 }); save(); const mid = f.dataset.id; sheetM(mid); render(); toast('Maintenance planifiée'); }
   else if (k === 'piece') { const vals = { ref: d.ref, des: d.des, u: d.u || 'u', prix: +d.prix, stock: +d.stock }; const p = f.dataset.id ? piece(f.dataset.id) : null; if (p) Object.assign(p, vals); else { const np = { id: uid(), ...vals }; S.P.push(np); if (ui.pieceFor) { const m = mach(ui.pieceFor); m.pieces = [...(m.pieces || []), np.id]; save(); render(); fiche(m.id); ui.pieceFor = null; return; } } save(); closeModal(); render(); }
   else if (k === 'person') { const vals = { prenom: d.prenom, nom: d.nom, mat: d.mat, cat: d.cat, fct: d.fct }; const i = f.dataset.id ? inter(f.dataset.id) : null; if (i) Object.assign(i, vals); else S.I.push({ id: uid(), ...vals }); save(); closeModal(); render(); }
-  else if (k === 'settings') { Object.keys(S.cats).forEach((c) => { S.cats[c] = +d['cat:' + c] || 0; }); S.hJour = +d.hJour || 8; save(); render(); toast('Réglages enregistrés'); }
+  else if (k === 'dfRefuse') { const x = dfOf(f.dataset.id); x.statut = 'refusee'; x.refus = d.motif; hist(x, 'refusee', 'Refusée : ' + d.motif); save(); render(); dfSheet(x.id); }
+  else if (k === 'dfOrder') { const x = dfOf(f.dataset.id); x.cmd = { fourn: d.fourn, bc: d.bc, prevue: new Date(d.prevue + 'T12:00').getTime() }; x.statut = 'commandee'; hist(x, 'commandee', 'Commande ' + d.bc + ' chez ' + d.fourn + ', livraison prévue le ' + dateOnly(x.cmd.prevue)); save(); render(); dfSheet(x.id); toast('Commande enregistrée'); }
+  else if (k === 'dfRecv') {
+    const x = dfOf(f.dataset.id); let add = [];
+    x.lignes.forEach((l, i) => { const v = Math.min(+l.q, Math.max(0, +d['r' + i] || 0)), delta = v - (+l.recu || 0); if (delta > 0 && l.p) { const p = piece(l.p); if (p) p.stock += delta; } if (delta > 0) add.push(delta + ' ' + (l.u || 'u') + ' ' + l.des); l.recu = v; });
+    const all = x.lignes.every((l) => +l.recu >= +l.q), any = x.lignes.some((l) => +l.recu > 0);
+    x.statut = all ? 'recue' : any ? 'partielle' : x.statut;
+    hist(x, all ? 'recue' : 'partielle', (all ? 'Toutes les pièces reçues' : 'Réception partielle') + (add.length ? ' : ' + add.join(', ') : ''));
+    save(); render(); dfSheet(x.id); toast(all ? 'Pièces reçues · la demande peut être clôturée' : 'Réception partielle enregistrée');
+  }
+  else if (k === 'settings') { Object.keys(S.cats).forEach((c) => { S.cats[c] = +d['cat:' + c] || 0; }); S.hJour = +d.hJour || 8; S.appro = { nom: d.apNom || 'Service approvisionnement', email: (d.apMail || '').trim() }; save(); render(); toast('Réglages enregistrés'); }
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal').classList.contains('open')) closeModal(); });
 setInterval(() => { if (!$('#modal').classList.contains('open')) render(); }, 60000);
