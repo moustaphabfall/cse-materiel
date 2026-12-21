@@ -178,6 +178,7 @@ const dfOf = (id) => S.DF.find((d) => d.id === id);
 const insOf = (id) => S.INS.find((x) => x.id === id);
 const dfTot = (d) => d.lignes.reduce((s, l) => s + (+l.q || 0) * (+l.prix || 0), 0);
 const dfPill = (d) => `<span class="pill ${DFS[d.statut][1]}">${DFS[d.statut][0]}</span>`;
+const dfLate = (d) => !!(d.cmd && d.cmd.prevue && ['commandee', 'partielle'].includes(d.statut) && d.cmd.prevue < Date.now());
 const dfWait = (mid) => S.DF.filter((d) => d.m === mid && DF_OPEN.includes(d.statut)).sort((a, b) => b.t - a.t)[0];
 const dateOnly = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const daysSince = (t) => Math.max(0, Math.floor((Date.now() - t) / D));
@@ -229,7 +230,7 @@ function picker(ctx, Dr) {
 let draftDF = null, draftINS = null;
 function newDF(mid, origine, lignes, motif) {
   const m = mid ? mach(mid) : S.M[0];
-  draftDF = { id: uid(), num: '', m: m.id, t: Date.now(), dem: S.me, urg: 'Normale', motif: motif || '', origine: origine || { type: 'Panne', ins: null }, lignes: lignes || [], statut: 'brouillon', fam: (lignes && lignes[0] && lignes[0].fam) || 'Filtration', h: [] };
+  draftDF = { id: uid(), num: '', m: m.id, t: Date.now(), dem: S.me, urg: 'Normale', motif: motif || '', origine: origine || { type: 'Panne', ins: null }, lignes: lignes || [], statut: 'brouillon', fam: (lignes && lignes[0] && lignes[0].fam) || ((m.pieces || []).map(piece).filter(Boolean)[0] || {}).fam || 'Filtration', h: [] };
   dfForm();
 }
 function dfForm() {
@@ -288,11 +289,11 @@ function dfMail(id) {
   const d = dfOf(id), x = mailOf(d);
   const href = 'mailto:' + encodeURIComponent(x.to || '') + '?subject=' + encodeURIComponent(x.subject) + '&body=' + encodeURIComponent(x.body);
   openModal(`${hd('E-mail aux appros · ' + esc(d.num))}
-  <div class="f">À<b style="color:var(--ink)">${x.to ? esc(x.to) : 'Adresse du service appro à renseigner dans Réglages'}</b></div>
+  ${x.to ? `<div class="f">À<b style="color:var(--ink)">${esc(x.to)}</b></div>` : `<div class="banner">L\u2019adresse du service appro n\u2019est pas renseignée.<div style="margin-top:8px"><a class="btn" href="#reglages" data-act="close">Renseigner l\u2019adresse dans Réglages</a></div></div>`}
   <div class="f">Objet<b style="color:var(--ink)">${esc(x.subject)}</b></div>
   <label class="f">Message<textarea readonly rows="10" style="min-height:200px;padding:10px;font-size:14px">${esc(x.body)}</textarea></label>
   <span class="mut sm">Joignez le fichier Excel téléchargé avec « Télécharger Excel ».</span>
-  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="dfSheet" data-id="${d.id}">Retour</button><button class="btn" data-act="copyMail" data-id="${d.id}">Copier le texte</button><a class="btn p" href="${esc(href)}">Ouvrir la messagerie</a></div>`);
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="dfSheet" data-id="${d.id}">Retour</button><button class="btn" data-act="dfXls" data-id="${d.id}">Télécharger Excel</button><button class="btn" data-act="copyMail" data-id="${d.id}">Copier le texte</button><a class="btn p" href="${esc(href)}">Ouvrir la messagerie</a></div>`);
 }
 function loadXLSX() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -324,13 +325,13 @@ async function dfXls(ids) {
 /* --- vues --- */
 function vDemandes() {
   const f = ui.dfF || (ui.dfF = { st: '', site: '' });
-  const list = S.DF.filter((d) => (!f.st || d.statut === f.st) && (!f.site || ((siteOf(d.m) || {}).nom || 'Magasin Dakar') === f.site)).sort((a, b) => b.t - a.t);
+  const list = S.DF.filter((d) => (!f.st || (f.st === 'retard' ? dfLate(d) : d.statut === f.st)) && (!f.site || ((siteOf(d.m) || {}).nom || 'Magasin Dakar') === f.site)).sort((a, b) => b.t - a.t);
   const sel = (k, label, opts) => `<select data-act="dfFilt" data-k="${k}" aria-label="${label}" style="font-size:14px;min-height:36px;padding:0 8px;border-radius:7px;border:1px solid ${f[k] ? 'var(--g)' : 'var(--line)'};background:${f[k] ? 'var(--g2)' : 'var(--bg)'};color:${f[k] ? 'var(--g)' : 'var(--ink)'}"><option value="">${label}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === f[k] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const open = S.DF.filter((d) => DF_OPEN.includes(d.statut)).length;
   return `<div class="top"><div><h1>Demandes de fourniture</h1><span class="mut sm">${S.DF.length} demandes · ${open} en cours de traitement</span></div><div class="row"><button class="btn" data-act="dfXlsAll">Exporter en Excel</button><button class="btn p" data-act="newDF">+ Nouvelle demande</button></div></div>
-  <div class="row">${sel('st', 'Statut', Object.entries(DFS).map(([k, v]) => [k, v[0]]))}${sel('site', 'Chantier', ['Magasin Dakar', ...S.C.map((c) => c.nom)].map((n) => [n, n]))}${f.st || f.site ? '<button class="btn l" data-act="dfReset">Réinitialiser</button>' : ''}</div>
+  <div class="row">${sel('st', 'Statut', [...Object.entries(DFS).map(([k, v]) => [k, v[0]]), ['retard', 'Livraison en retard']])}${sel('site', 'Chantier', ['Magasin Dakar', ...S.C.map((c) => c.nom)].map((n) => [n, n]))}${f.st || f.site ? '<button class="btn l" data-act="dfReset">Réinitialiser</button>' : ''}</div>
   <div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Date</th><th>Équipement</th><th>Chantier</th><th>Origine</th><th>Demandeur</th><th class="n">Lignes</th><th class="n">Montant estimé</th><th>Statut</th></tr></thead><tbody>
-  ${list.map((d) => { const m = mach(d.m) || {}, s = siteOf(d.m); return `<tr class="click" data-act="dfSheet" data-id="${d.id}"><td style="font-weight:500;white-space:nowrap">${esc(d.num)}${d.urg === 'Urgente' ? ' <span class="dot" style="background:var(--red);margin:0 0 0 4px" title="Urgente"></span>' : ''}</td><td>${dateOnly(d.t)}</td><td style="white-space:nowrap">${esc(m.code || '—')}</td><td class="mut">${esc(s ? s.nom : 'Magasin Dakar')}</td><td>${esc(d.origine.type)}${d.origine.ins ? ' <span class="mut sm">' + esc((insOf(d.origine.ins) || {}).num || '') + '</span>' : ''}</td><td class="mut">${esc(nomI(inter(d.dem)))}</td><td class="n">${d.lignes.length}</td><td class="n">${fcfa(dfTot(d))}</td><td>${dfPill(d)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="mut">Aucune demande pour ces filtres.</td></tr>'}
+  ${list.map((d) => { const m = mach(d.m) || {}, s = siteOf(d.m); return `<tr class="click" data-act="dfSheet" data-id="${d.id}"><td style="font-weight:500;white-space:nowrap">${esc(d.num)}${d.urg === 'Urgente' ? ' <span class="dot" style="background:var(--red);margin:0 0 0 4px" title="Urgente"></span>' : ''}</td><td>${dateOnly(d.t)}</td><td style="white-space:nowrap">${esc(m.code || '—')}</td><td class="mut">${esc(s ? s.nom : 'Magasin Dakar')}</td><td>${esc(d.origine.type)}${d.origine.ins ? ' <span class="mut sm">' + esc((insOf(d.origine.ins) || {}).num || '') + '</span>' : ''}</td><td class="mut">${esc(nomI(inter(d.dem)))}</td><td class="n">${d.lignes.length}</td><td class="n">${fcfa(dfTot(d))}</td><td>${dfPill(d)}${dfLate(d) ? ' <span class="pill pr">En retard</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="mut">Aucune demande pour ces filtres.</td></tr>'}
   </tbody></table></div><span class="mut sm">Le fichier Excel d\u2019une demande s\u2019envoie aux appros par e-mail. Les appros valident, la commande est passée, puis les pièces sont réceptionnées au magasin de Dakar jusqu\u2019à la clôture.</span>`;
 }
 function vInspections() {
@@ -354,7 +355,9 @@ function vSuivi() {
       ${tracker(d)}
       ${prev ? `<span class="sm" style="${prev < Date.now() ? 'color:var(--redink);font-weight:600' : ''}">Livraison prévue le ${dateOnly(prev)}${prev < Date.now() ? ' · en retard' : ' · dans ' + Math.ceil((prev - Date.now()) / D) + ' j'}</span>` : ''}</button>`;
   };
+  const late = open.filter(dfLate);
   return `<div class="top"><div><h1>Suivi des dépannages</h1><span class="mut sm">De l\u2019inspection à l\u2019arrivée des pièces · ${open.length} demandes ouvertes</span></div></div>
+  ${late.length ? `<div class="banner"><b>${late.length} livraison${late.length > 1 ? 's' : ''} en retard</b> : ${late.map((d) => esc(d.num) + ' (' + esc((mach(d.m) || {}).code || '') + ', prévue le ' + dateOnly(d.cmd.prevue) + ')').join(' ; ')}</div>` : ''}
   ${open.length ? `<div style="display:flex;flex-direction:column;gap:12px">${open.map(card).join('')}</div>` : '<div class="empty">Aucune demande de fourniture ouverte.</div>'}
   ${done.length ? `<section style="display:flex;flex-direction:column;gap:8px"><h2>Dernières demandes clôturées</h2><div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Équipement</th><th>Émise le</th><th>Clôturée le</th><th class="n">Délai</th><th class="n">Montant</th></tr></thead><tbody>${done.map((d) => { const c = (d.h || []).filter((x) => x.k === 'cloturee').pop(), st = d.origine.ins ? (insOf(d.origine.ins) || d).t : d.t; return `<tr class="click" data-act="dfSheet" data-id="${d.id}"><td style="font-weight:500">${esc(d.num)}</td><td>${esc((mach(d.m) || {}).code || '')}</td><td>${dateOnly(d.t)}</td><td>${c ? dateOnly(c.t) : '—'}</td><td class="n">${c ? Math.max(0, Math.round((c.t - st) / D)) + ' j' : '—'}</td><td class="n">${fcfa(dfTot(d))}</td></tr>`; }).join('')}</tbody></table></div></section>` : ''}`;
 }
@@ -397,6 +400,7 @@ function insToDF(x) {
   const anos = x.anomalies.map((a) => a.d).join(' ; ');
   newDF(x.m, { type: 'Inspection', ins: x.id }, x.lignes.map((l) => ({ ...l, recu: 0 })), (x.immob ? 'Machine immobilisée · ' : '') + anos);
   if (x.anomalies.some((a) => a.g === 'Critique') || x.immob) { draftDF.urg = 'Urgente'; dfForm(); }
+  if (!x.lignes.length) toast('Aucune pièce saisie à l\u2019inspection : choisissez-les ci-dessous');
 }
 
 /* ---------- données ---------- */
@@ -754,10 +758,10 @@ function pOpts(m, v) {
 }
 function piecesBlock(m, edit) {
   const l = (m.pieces || []).map(piece).filter(Boolean);
-  const rows = l.map((p) => `<tr><td style="font-weight:500">${esc(p.des)}</td><td class="mut">${esc(p.ref)}</td><td class="n">${fcfa(p.prix)} / ${esc(p.u)}</td><td class="n" style="${p.stock <= 5 ? 'color:var(--redink);font-weight:600' : ''}">${num(p.stock)} ${esc(p.u)}</td>${edit ? `<td class="n"><button class="x" style="width:36px;height:36px" data-act="rmPiece" data-id="${m.id}" data-p="${p.id}" aria-label="Retirer ${esc(p.des)}">×</button></td>` : ''}</tr>`).join('');
+  const rows = l.map((p) => `<tr><td style="font-weight:500">${esc(p.des)}</td><td class="mut">${esc(p.fam || 'Divers')}</td><td class="mut" style="white-space:nowrap">${esc(p.ref)}</td><td class="n">${fcfa(p.prix)} / ${esc(p.u)}</td><td class="n" style="${p.stock <= 5 ? 'color:var(--redink);font-weight:600' : ''}">${num(p.stock)} ${esc(p.u)}</td><td class="n"><button class="btn l" style="min-height:36px" data-act="dfPiece" data-id="${m.id}" data-p="${p.id}" aria-label="Commander ${esc(p.des)}">Commander</button></td>${edit ? `<td class="n"><button class="x" style="width:36px;height:36px" data-act="rmPiece" data-id="${m.id}" data-p="${p.id}" aria-label="Retirer ${esc(p.des)}">×</button></td>` : ''}</tr>`).join('');
   const others = S.P.filter((p) => !l.includes(p));
   return `<span class="lab">Pièces de cette machine</span>
-  ${l.length ? `<div class="scroll"><table><thead><tr><th>Désignation</th><th>Réf.</th><th class="n">Prix unitaire</th><th class="n">Stock Dakar</th>${edit ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : '<span class="mut sm">Aucune pièce renseignée.</span>'}
+  ${l.length ? `<div class="scroll"><table><thead><tr><th>Désignation</th><th>Famille</th><th>Réf.</th><th class="n">Prix unitaire</th><th class="n">Stock Dakar</th><th></th>${edit ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : '<span class="mut sm">Aucune pièce renseignée.</span>'}
   ${edit ? `<div class="row"><select id="addP" aria-label="Pièce à ajouter" style="flex:1;font-size:16px;min-height:42px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg)">${others.map((p) => `<option value="${p.id}">${esc(p.des)} · ${fcfa(p.prix)} / ${esc(p.u)}</option>`).join('')}</select><button class="btn" data-act="addPiece" data-id="${m.id}" ${others.length ? '' : 'disabled'}>Ajouter</button><button class="btn l" data-act="newPieceFor" data-id="${m.id}">+ Nouvel article</button></div>` : ''}`;
 }
 function fiche(id) {
@@ -821,6 +825,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'newPlan') planForm(id);
   else if (a === 'costM') costM(id);
   else if (a === 'newDF') newDF(id || null);
+  else if (a === 'dfPiece') { const p = piece(el.dataset.p); if (p) newDF(id, { type: 'Autre', ins: null }, [lineOf(p, 1)], 'Commande de ' + p.des); }
   else if (a === 'newIns') newIns(id || null);
   else if (a === 'pkFam' || a === 'pkAdd' || a === 'pkFree' || a === 'pkDel') {
     const ctx = el.dataset.ctx, Dr = ctx === 'ins' ? draftINS : draftDF;
