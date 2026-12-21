@@ -75,6 +75,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--g3)}
 .pk{display:flex;flex-direction:column;max-height:260px;overflow:auto}
 .pkr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14px}
 .pkr .btn{flex:none;min-height:38px}
+.who{display:flex;flex-direction:column;gap:4px;padding:0 4px 10px}.who select{font:inherit;font-size:14px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.nav a .nb{margin-left:auto;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+@media(max-width:860px){.who{flex:none;padding:0 6px 0 0}.who .mut{display:none}}
 .chg{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:9px;color:var(--g);text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);margin-bottom:8px}
 .chg:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 @media(max-width:860px){.chg{flex:none;white-space:nowrap;margin:0 4px 0 0}.chg span{font-size:13px}}
@@ -189,9 +192,20 @@ function nextNum(prefix, list) {
   return prefix + '-' + y + '-' + String(n).padStart(3, '0');
 }
 const lineOf = (p, q) => ({ p: p.id, ref: p.ref, des: p.des, fam: p.fam || 'Divers', q, u: p.u, prix: p.prix, recu: 0 });
-function hist(d, k, txt) { d.h = d.h || []; d.h.push({ k, t: Date.now(), who: S.me, txt }); }
+function hist(d, k, txt) { d.h = d.h || []; d.h.push({ k, t: Date.now(), who: S.me, txt }); if (d.num && /^DF-/.test(d.num)) notifyDF(d, k); }
+const destAppro = () => (S.appro.dest || []).map(inter).filter(Boolean);
+function notify(to, txt, df) { if (!to || to === S.me) return; S.N.push({ id: uid(), to, t: Date.now(), txt, df, lu: false, de: S.me }); }
+function notifyDF(d, k) {
+  const m = mach(d.m) || {}, w = nomI(inter(S.me) || {}), x = d.num + ' · ' + (m.code || '');
+  if (k === 'envoyee') destAppro().forEach((i) => notify(i.id, 'Nouvelle demande de fourniture à traiter : ' + x + (d.urg === 'Urgente' ? ' (urgente)' : '') + ', envoyée par ' + w, d.id));
+  const lab = { validee: 'validée', refusee: 'refusée', commandee: 'commandée', partielle: 'reçue en partie', recue: 'reçue au magasin', cloturee: 'clôturée' }[k];
+  if (lab) notify(d.dem, 'Votre demande ' + x + ' a été ' + lab + ' par ' + w, d.id);
+}
+const myNotifs = () => S.N.filter((n) => n.to === S.me).sort((a, b) => b.t - a.t);
+const unread = () => myNotifs().filter((n) => !n.lu).length;
 function migrate() {
-  S.DF = S.DF || []; S.INS = S.INS || []; S.appro = S.appro || { nom: 'Service approvisionnement', email: '' };
+  S.DF = S.DF || []; S.INS = S.INS || []; S.N = S.N || []; S.appro = S.appro || { nom: 'Service approvisionnement', email: '' };
+  if (!S.appro.dest) S.appro.dest = S.I.filter((i) => /appro|magasin/i.test(i.fct)).map((i) => i.id);
   CATALOGUE.forEach(([ref, des, u, prix, stock, fam]) => { const p = S.P.find((x) => x.ref === ref); if (p) { if (!p.fam) p.fam = fam; } else S.P.push({ id: uid(), ref, des, u, prix, stock, fam }); });
   S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; });
 }
@@ -276,6 +290,18 @@ function dfSheet(id) {
   </tbody></table></div><b>Montant estimé : ${fcfa(dfTot(d))}</b>
   <div class="row" style="justify-content:flex-end">${d.statut !== 'brouillon' ? '<button class="btn" data-act="dfMail" data-id="' + d.id + '">Préparer l\u2019e-mail</button>' : ''}<button class="btn" data-act="dfXls" data-id="${d.id}">Télécharger Excel</button>${acts.join('')}</div>
   ${(d.h || []).length ? `<span class="lab">Historique</span>${d.h.slice().reverse().map((x) => `<div class="row sm" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(x.txt)}</span><span class="mut">${dt(x.t)} · ${esc(who(x.who))}</span></div>`).join('')}` : ''}`);
+}
+function sendDF(d) {
+  const to = destAppro();
+  if (!to.length) { openModal(`${hd('Aucun destinataire')}<p style="margin:0">Choisissez d’abord les utilisateurs du service appro qui reçoivent les demandes.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Annuler</button><a class="btn p" href="#reglages" data-act="close">Ouvrir les réglages</a></div>`); return; }
+  d.statut = 'envoyee'; hist(d, 'envoyee', 'Envoyée à ' + to.map(nomI).join(', ') + ' (' + (S.appro.nom || 'appros') + ')'); save(); render(); dfSheet(d.id);
+  toast('Envoyée à ' + to.map(nomI).join(', ') + ' · notification dans l\u2019application');
+}
+function vNotifs() {
+  const me = inter(S.me) || S.I[0], L = myNotifs();
+  return `<div class="top"><div><h1>Notifications</h1><span class="mut sm">${esc(nomI(me))} · ${esc(me.fct)} · ${unread()} non lue${unread() > 1 ? 's' : ''}</span></div>${unread() ? '<button class="btn" data-act="nAll">Tout marquer comme lu</button>' : ''}</div>
+  ${L.length ? `<div style="display:flex;flex-direction:column;gap:8px">${L.map((n) => `<button class="mc" data-act="nOpen" data-id="${n.id}" style="gap:4px;${n.lu ? '' : 'border-color:var(--g);background:var(--g3)'}"><span class="row" style="justify-content:space-between"><b style="font-weight:${n.lu ? 500 : 700}">${esc(n.txt)}</b>${n.lu ? '' : '<span class="pill pg">Nouveau</span>'}</span><span class="mut sm">${dt(n.t)}</span></button>`).join('')}</div>` : '<div class="empty">Aucune notification pour l\u2019instant.</div>'}
+  <span class="mut sm">Choisissez en haut du menu l\u2019utilisateur connecté pour voir ses notifications. Dans cette version de test, tout se passe dans ce navigateur ; le partage entre plusieurs appareils viendra avec la base partagée.</span>`;
 }
 function smallForm(title, form, id, body) { openModal(`${hd(title)}<form data-form="${form}" data-id="${id}" style="display:flex;flex-direction:column;gap:12px">${body}<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="dfSheet" data-id="${id}">Annuler</button><button class="btn p">Enregistrer</button></div></form>`); }
 const isoDay = (t) => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
@@ -469,7 +495,7 @@ function seed() {
   { const d32 = id('DMP-032'), t0 = at(3, 9); for (let k = L.length - 1; k >= 0; k--) if (L[k].m === d32 && L[k].t >= t0) L.splice(k, 1); L.push({ id: uid(), m: d32, e: 'panne', t: t0 }); }
   return { v: 2, I, P, M, C, L, plans, ints, DF, INS, appro: { nom: 'Service approvisionnement', email: '' }, cats: { 'Cat. 1': 1500, 'Cat. 2': 2000, 'Cat. 3': 2500, 'Cat. 4': 3000, 'Cat. 5': 3500, 'Cat. 6': 4500 }, hJour: 8, me: I[0].id };
 }
-function load() { try { const r = localStorage.getItem(KEY); if (r) { S = JSON.parse(r); migrate(); return; } } catch (e) {} S = seed(); }
+function load() { try { const r = localStorage.getItem(KEY); if (r) { S = JSON.parse(r); migrate(); return; } } catch (e) {} S = seed(); migrate(); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 load();
 
@@ -539,16 +565,18 @@ const ICON = {
   magasin: '<path d="M3 9 5 4h14l2 5"/><path d="M4 9h16v11H4z"/><path d="M9 13h6"/>',
   equipe: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5c3 0 5.5 1.8 5.5 4.5"/>',
   couts: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  notifs: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   reglages: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
 };
-const ROUTES = [['carte', 'Carte'], ['chantiers', 'Chantiers'], ['parc', 'Parc machines'], ['espace', 'Mon espace chantier'], ['suivi', 'Suivi des dépannages'], ['inspections', 'Inspections'], ['demandes', 'Demandes de fourniture'], ['magasin', 'Magasin Dakar'], ['equipe', 'Intervenants'], ['couts', 'Coûts'], ['reglages', 'Réglages']];
+const ROUTES = [['notifs', 'Notifications'], ['carte', 'Carte'], ['chantiers', 'Chantiers'], ['parc', 'Parc machines'], ['espace', 'Mon espace chantier'], ['suivi', 'Suivi des dépannages'], ['inspections', 'Inspections'], ['demandes', 'Demandes de fourniture'], ['magasin', 'Magasin Dakar'], ['equipe', 'Intervenants'], ['couts', 'Coûts'], ['reglages', 'Réglages']];
 const svgI = (k) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 let ui = { region: null, dept: null, commune: null, filt: { type: '', marque: '', aff: '' }, per: '30', sel: null, open: {} };
 function route() { return (location.hash || '#carte').slice(1); }
 function render() {
   const r = route(), base = r.split('-')[0];
-  $('#nav').innerHTML = ROUTES.map(([k, l]) => `<a href="#${k}" class="${base === k || (base === 'chantier' && k === 'chantiers') ? 'on' : ''}">${svgI(k)}<span>${l}</span></a>`).join('');
-  const v = { suivi: vSuivi, inspections: vInspections, demandes: vDemandes, carte: vCarte, chantiers: vChantiers, chantier: vChantier, parc: vParc, espace: vEspace, magasin: vMagasin, equipe: vEquipe, couts: vCouts, reglages: vReglages }[base] || vCarte;
+  const nb = unread();
+  $('#nav').innerHTML = `<label class="who"><span class="mut sm">Connecté en tant que</span><select data-act="meTop" aria-label="Utilisateur connecté">${S.I.map((i) => `<option value="${i.id}" ${i.id === S.me ? 'selected' : ''}>${esc(nomI(i))} · ${esc(i.fct)}</option>`).join('')}</select></label>` + ROUTES.map(([k, l]) => `<a href="#${k}" class="${base === k || (base === 'chantier' && k === 'chantiers') ? 'on' : ''}">${svgI(k)}<span>${l}</span>${k === 'notifs' && nb ? `<span class="nb" aria-label="${nb} non lues">${nb}</span>` : ''}</a>`).join('');
+  const v = { notifs: vNotifs, suivi: vSuivi, inspections: vInspections, demandes: vDemandes, carte: vCarte, chantiers: vChantiers, chantier: vChantier, parc: vParc, espace: vEspace, magasin: vMagasin, equipe: vEquipe, couts: vCouts, reglages: vReglages }[base] || vCarte;
   $('#view').innerHTML = v(r);
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -719,6 +747,8 @@ function vReglages() {
   <form data-form="settings" class="card" style="display:flex;flex-direction:column;gap:14px;max-width:640px">
   <span class="lab">Taux horaire par catégorie (FCFA / h)</span><div class="grid2">${Object.entries(S.cats).map(([k, v]) => `<label class="f">${esc(k)}<input type="number" name="cat:${esc(k)}" value="${v}"></label>`).join('')}</div>
   <span class="lab">Service approvisionnement (destinataire des demandes de fourniture)</span><div class="grid2"><label class="f">Nom du service<input name="apNom" value="${esc(S.appro.nom)}"></label><label class="f">Adresse e-mail<input name="apMail" type="email" value="${esc(S.appro.email)}" placeholder="appro@entreprise.sn"></label></div>
+  <span class="lab">Utilisateurs du service appro · ils reçoivent les demandes et une notification dans l’application</span>
+  <div style="display:flex;flex-direction:column;gap:2px">${S.I.map((i) => `<label class="row" style="min-height:44px;font-size:15px;cursor:pointer"><input type="checkbox" name="dest:${i.id}" ${(S.appro.dest || []).includes(i.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--g)"> ${esc(nomI(i))} <span class="mut sm">· ${esc(i.fct)}</span></label>`).join('')}</div>
   <label class="f">Marche moyenne d'une machine (h / jour) · sert à prévoir la date des maintenances<input type="number" name="hJour" value="${S.hJour}"></label>
   <div class="row"><button class="btn p">Enregistrer</button></div></form>
   <div class="card" style="display:flex;flex-direction:column;gap:10px;max-width:640px"><span class="lab">Données de test</span><span class="sm mut">Les données sont enregistrées dans ce navigateur uniquement. Pour nous transmettre vos essais, copiez-les et collez-les dans un e-mail.</span>
@@ -841,13 +871,15 @@ document.addEventListener('click', (ev) => {
     const d = draftDF; d.lignes = d.lignes.filter((l) => l.des.trim() && +l.q > 0);
     if (!d.lignes.length) { toast('Ajoutez au moins une pièce'); dfForm(); return; }
     dfStore();
-    if (a === 'dfSaveSend') { d.statut = 'envoyee'; hist(d, 'envoyee', 'Envoyée à ' + (S.appro.nom || 'appros')); save(); render(); dfXls([d.id]); dfMail(d.id); }
+    if (a === 'dfSaveSend') sendDF(d);
     else { render(); dfSheet(d.id); toast('Demande ' + d.num + ' enregistrée'); }
   }
   else if (a === 'dfSheet') dfSheet(id);
+  else if (a === 'nOpen') { const n = S.N.find((x) => x.id === id); if (n) { n.lu = true; save(); render(); if (n.df && dfOf(n.df)) dfSheet(n.df); } }
+  else if (a === 'nAll') { myNotifs().forEach((n) => { n.lu = true; }); save(); render(); }
   else if (a === 'dfEdit') { draftDF = JSON.parse(JSON.stringify(dfOf(id))); draftDF.fam = (draftDF.lignes[0] || {}).fam || 'Filtration'; dfForm(); }
   else if (a === 'dfDel') { S.DF = S.DF.filter((d) => d.id !== id); S.INS.forEach((x) => { if (x.df === id) x.df = null; }); save(); closeModal(); render(); toast('Brouillon supprimé'); }
-  else if (a === 'dfSend') { const d = dfOf(id); d.statut = 'envoyee'; hist(d, 'envoyee', 'Envoyée à ' + (S.appro.nom || 'appros')); save(); render(); dfXls([id]); dfMail(id); }
+  else if (a === 'dfSend') sendDF(dfOf(id));
   else if (a === 'dfValid') { const d = dfOf(id); d.statut = 'validee'; hist(d, 'validee', 'Validée par le service approvisionnement'); save(); render(); dfSheet(id); toast(d.num + ' validée'); }
   else if (a === 'dfRefuse') smallForm('Refuser ' + esc(dfOf(id).num), 'dfRefuse', id, '<label class="f">Motif du refus<input name="motif" required></label>');
   else if (a === 'dfOrder') smallForm('Passer commande · ' + esc(dfOf(id).num), 'dfOrder', id, `<div class="grid2"><label class="f">Fournisseur<input name="fourn" required></label><label class="f">N° bon de commande<input name="bc" required></label><label class="f">Livraison prévue<input name="prevue" type="date" required value="${isoDay(Date.now() + 7 * D)}"></label></div><span class="mut sm">La date proposée garde une marge de 7 jours ; ajustez-la selon le fournisseur.</span>`);
@@ -878,6 +910,7 @@ document.addEventListener('change', (ev) => {
   const el = ev.target, a = el.dataset.act;
   if (a === 'filt') { ui.filt[el.dataset.k] = el.value; render(); }
   else if (a === 'me') { S.me = el.value; save(); render(); }
+  else if (a === 'meTop') { S.me = el.value; save(); render(); toast('Connecté en tant que ' + nomI(inter(S.me))); }
   else if (a === 'assignM' || a === 'assignI') {
     const c = S.C.find((x) => x.id === ui.sel), k = a === 'assignM' ? 'mach' : 'inter', v = el.dataset.v;
     if (el.checked) { if (k === 'mach') S.C.forEach((o) => { o.mach = o.mach.filter((x) => x !== v); }); c[k].push(v); } else c[k] = c[k].filter((x) => x !== v);
@@ -939,7 +972,7 @@ document.addEventListener('submit', (ev) => {
     hist(x, all ? 'recue' : 'partielle', (all ? 'Toutes les pièces reçues' : 'Réception partielle') + (add.length ? ' : ' + add.join(', ') : ''));
     save(); render(); dfSheet(x.id); toast(all ? 'Pièces reçues · la demande peut être clôturée' : 'Réception partielle enregistrée');
   }
-  else if (k === 'settings') { Object.keys(S.cats).forEach((c) => { S.cats[c] = +d['cat:' + c] || 0; }); S.hJour = +d.hJour || 8; S.appro = { nom: d.apNom || 'Service approvisionnement', email: (d.apMail || '').trim() }; save(); render(); toast('Réglages enregistrés'); }
+  else if (k === 'settings') { Object.keys(S.cats).forEach((c) => { S.cats[c] = +d['cat:' + c] || 0; }); S.hJour = +d.hJour || 8; S.appro = { nom: d.apNom || 'Service approvisionnement', email: (d.apMail || '').trim(), dest: S.I.filter((i) => d['dest:' + i.id]).map((i) => i.id) }; save(); render(); toast('Réglages enregistrés'); }
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal').classList.contains('open')) closeModal(); });
 setInterval(() => { if (!$('#modal').classList.contains('open')) render(); }, 60000);
