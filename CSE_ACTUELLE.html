@@ -75,7 +75,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--g3)}
 .pk{display:flex;flex-direction:column;max-height:260px;overflow:auto}
 .pkr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14px}
 .pkr .btn{flex:none;min-height:38px}
-.who{display:flex;flex-direction:column;gap:4px;padding:0 4px 10px}.who select{font:inherit;font-size:14px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.who{display:flex;flex-direction:column;gap:2px;padding:0 6px 10px}body.out .side{display:none}.who select{font:inherit;font-size:14px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
 .nav a .nb{margin-left:auto;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
 @media(max-width:860px){.who{flex:none;padding:0 6px 0 0}.who .mut{display:none}}
 .chg{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:9px;color:var(--g);text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);margin-bottom:8px}
@@ -165,6 +165,22 @@ const day = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', da
 
 
 /* ---------- inspections, demandes de fourniture (DF), suivi des dépannages ---------- */
+/* ---------- profils (liste à remplacer par celle de la CSE) ---------- */
+const PROFILS = {
+  directeur: ['Directeur', 'all', 1, 1],
+  rmat: ['Responsable matériel', 'all', 0, 1],
+  rchantier: ['Responsable de chantier', 'notifs carte chantiers parc espace suivi inspections demandes equipe couts', 0, 0],
+  conducteur: ['Conducteur de travaux', 'notifs carte chantiers parc espace suivi inspections demandes couts', 0, 0],
+  chef: ['Chef de chantier', 'notifs espace parc inspections suivi demandes', 0, 0],
+  meca: ['Mécanicien', 'notifs parc inspections suivi demandes magasin', 0, 0],
+  operateur: ['Opérateur', 'notifs espace', 0, 0],
+  appro: ['Approvisionnement', 'notifs demandes suivi magasin', 1, 0]
+};
+const profOf = (i) => (i && PROFILS[i.prof]) ? i.prof : 'rmat';
+const myProf = () => S.prof && PROFILS[S.prof] ? S.prof : profOf(inter(S.me));
+const canGo = (k) => { const r = PROFILS[myProf()][1]; return r === 'all' || r.split(' ').includes(k); };
+const canAppro = () => !!PROFILS[myProf()][2];
+const guessProf = (fct) => /direct/i.test(fct) ? 'directeur' : /appro|magasin/i.test(fct) ? 'appro' : /méca/i.test(fct) ? 'meca' : /chef de chantier/i.test(fct) ? 'chef' : /conducteur de travaux/i.test(fct) ? 'conducteur' : /responsable de chantier/i.test(fct) ? 'rchantier' : /chauffeur|opérat|conducteur d|agent/i.test(fct) ? 'operateur' : 'rmat';
 const MINE = 'Pièces de cette machine';
 const FAMILLES = ['Filtration', 'Lubrifiants', 'Hydraulique', 'Moteur', 'Freinage', 'Électricité', 'Pneumatiques', 'Outils d\u2019attaque', 'Divers'];
 const CATALOGUE = [
@@ -208,6 +224,9 @@ const myNotifs = () => S.N.filter((n) => n.to === S.me).sort((a, b) => b.t - a.t
 const unread = () => myNotifs().filter((n) => !n.lu).length;
 function migrate() {
   S.DF = S.DF || []; S.INS = S.INS || []; S.N = S.N || []; S.appro = S.appro || { nom: 'Service approvisionnement', email: '' };
+  [['Awa', 'Diouf', 'M-0001', 'Cat. 6', 'Directrice du matériel', 'directeur'], ['Ibrahima', 'Ndiaye', 'M-0102', 'Cat. 6', 'Responsable matériel', 'rmat'], ['Babacar', 'Faye', 'M-0220', 'Cat. 6', 'Conducteur de travaux', 'conducteur']].forEach(([prenom, nom, mat, cat, fct, prof]) => { if (!S.I.some((i) => i.mat === mat)) S.I.push({ id: uid(), prenom, nom, mat, cat, fct, prof }); });
+  S.I.forEach((i) => { if (!PROFILS[i.prof]) i.prof = guessProf(i.fct || ''); });
+  if (S.auth === undefined) S.auth = false;
   if (!S.appro.dest) S.appro.dest = S.I.filter((i) => /appro|magasin/i.test(i.fct)).map((i) => i.id);
   CATALOGUE.forEach(([ref, des, u, prix, stock, fam]) => { const p = S.P.find((x) => x.ref === ref); if (p) { if (!p.fam) p.fam = fam; } else S.P.push({ id: uid(), ref, des, u, prix, stock, fam }); });
   S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; });
@@ -282,9 +301,10 @@ function dfSheet(id) {
   const acts = [];
   if (can('brouillon')) acts.push('<button class="btn" data-act="dfEdit" data-id="' + d.id + '">Modifier</button>', '<button class="btn" data-act="dfDel" data-id="' + d.id + '">Supprimer</button>', '<button class="btn p" data-act="dfSend" data-id="' + d.id + '">Envoyer aux appros</button>');
   if (dfStale(d)) acts.push('<button class="btn r" data-act="dfRelance" data-id="' + d.id + '">Relancer les appros</button>');
-  if (can('envoyee')) acts.push('<button class="btn" data-act="dfRefuse" data-id="' + d.id + '">Refuser</button>', '<button class="btn p" data-act="dfValid" data-id="' + d.id + '">Valider (appros)</button>');
-  if (can('validee')) acts.push('<button class="btn p" data-act="dfOrder" data-id="' + d.id + '">Passer commande</button>');
-  if (can('commandee') || can('partielle')) acts.push('<button class="btn p" data-act="dfRecv" data-id="' + d.id + '">Réceptionner les pièces</button>');
+  const ap = canAppro(); if (!ap && ['envoyee', 'validee', 'commandee', 'partielle'].includes(d.statut)) acts.push('<span class="mut sm" style="align-self:center">Validation, commande et réception : service appro</span>');
+  if (can('envoyee') && ap) acts.push('<button class="btn" data-act="dfRefuse" data-id="' + d.id + '">Refuser</button>', '<button class="btn p" data-act="dfValid" data-id="' + d.id + '">Valider (appros)</button>');
+  if (can('validee') && ap) acts.push('<button class="btn p" data-act="dfOrder" data-id="' + d.id + '">Passer commande</button>');
+  if ((can('commandee') || can('partielle')) && ap) acts.push('<button class="btn p" data-act="dfRecv" data-id="' + d.id + '">Réceptionner les pièces</button>');
   if (can('recue')) acts.push('<button class="btn p" data-act="dfClose" data-id="' + d.id + '">Clôturer la demande</button>');
   openModal(`${hd(esc(d.num) + ' · ' + esc(m.code || ''))}
   <div class="row">${dfPill(d)}${d.urg === 'Urgente' ? '<span class="pill pr">Urgente</span>' : ''}<span class="mut sm">${d.statut === 'brouillon' ? 'Brouillon créé le ' + dateOnly(d.t) + ' par ' + esc(who(d.dem)) + ' · pas encore émise' : 'Émise le ' + dateOnly(d.t) + ' par ' + esc(who(d.dem))}</span></div>
@@ -302,6 +322,19 @@ function sendDF(d) {
   if (!to.length) { openModal(`${hd('Aucun destinataire')}<p style="margin:0">Choisissez d’abord les utilisateurs du service appro qui reçoivent les demandes.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Annuler</button><a class="btn p" href="#reglages" data-act="close">Ouvrir les réglages</a></div>`); return; }
   d.statut = 'envoyee'; hist(d, 'envoyee', 'Envoyée à ' + to.map(nomI).join(', ') + ' (' + (S.appro.nom || 'appros') + ')'); save(); render(); dfSheet(d.id);
   toast('Envoyée à ' + to.map(nomI).join(', ') + ' · notification dans l\u2019application');
+}
+function vLogin() {
+  const sel = ui.login || (ui.login = { who: '', prof: '' });
+  const i = inter(sel.who);
+  return `<div style="max-width:460px;margin:6vh auto 0;display:flex;flex-direction:column;gap:16px">
+  <div class="brand"><div class="logo">CSE</div><span style="font-weight:600;font-size:15px;line-height:1.25">Suivi matériel<br><span class="mut sm" style="font-weight:400">Compagnie Sahélienne d'Entreprises</span></span></div>
+  <h1 style="margin:8px 0 0">Connexion</h1><span class="mut sm">Choisissez votre nom, puis votre profil. L’application affiche ensuite ce qui concerne ce profil.</span>
+  <form data-form="login" class="card" style="display:flex;flex-direction:column;gap:14px">
+  <label class="f">Votre nom<select name="who" data-act="loginWho" required><option value="">Choisir…</option>${S.I.slice().sort((a, b) => nomI(a).localeCompare(nomI(b))).map((x) => `<option value="${x.id}" ${x.id === sel.who ? 'selected' : ''}>${esc(nomI(x))} · ${esc(x.mat)}</option>`).join('')}</select></label>
+  <label class="f">Votre profil<select name="prof" required>${Object.entries(PROFILS).map(([k, v]) => `<option value="${k}" ${k === (sel.prof || profOf(i)) ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></label>
+  ${i ? `<span class="mut sm">Profil enregistré pour ${esc(nomI(i))} : <b>${esc(PROFILS[profOf(i)][0])}</b> · ${esc(i.fct)}</span>` : ''}
+  <button class="btn p" style="min-height:48px">Se connecter</button></form>
+  <span class="mut sm">Version de test : pas encore de mot de passe. Les comptes sécurisés viendront avec la mise en ligne de la base partagée.</span><a class="btn l" href="index.html" style="align-self:flex-start">← Changer de version</a></div>`;
 }
 function vNotifs() {
   const me = inter(S.me) || S.I[0], L = myNotifs();
@@ -587,8 +620,11 @@ let ui = { region: null, dept: null, commune: null, filt: { type: '', marque: ''
 function route() { return (location.hash || '#carte').slice(1); }
 function render() {
   const r = route(), base = r.split('-')[0];
-  const nb = unread();
-  $('#nav').innerHTML = `<label class="who"><span class="mut sm">Connecté en tant que</span><select data-act="meTop" aria-label="Utilisateur connecté">${S.I.map((i) => `<option value="${i.id}" ${i.id === S.me ? 'selected' : ''}>${esc(nomI(i))} · ${esc(i.fct)}</option>`).join('')}</select></label>` + ROUTES.map(([k, l]) => `<a href="#${k}" class="${base === k || (base === 'chantier' && k === 'chantiers') ? 'on' : ''}">${svgI(k)}<span>${l}</span>${k === 'notifs' && nb ? `<span class="nb" aria-label="${nb} non lues">${nb}</span>` : ''}</a>`).join('');
+  if (!S.auth) { document.body.classList.add('out'); $('#nav').innerHTML = ''; $('#view').innerHTML = vLogin(); return; }
+  document.body.classList.remove('out');
+  if (!canGo(base)) { const f = ROUTES.find(([k]) => k !== 'notifs' && canGo(k)) || ROUTES[0]; location.replace('#' + f[0]); return; }
+  const nb = unread(), me = inter(S.me) || {};
+  $('#nav').innerHTML = `<div class="who"><b style="font-size:14px">${esc(nomI(me))}</b><span class="mut sm">${esc(PROFILS[myProf()][0])}</span><button class="btn l" data-act="logout" style="align-self:flex-start;min-height:34px;padding:0">Se déconnecter</button></div>` + ROUTES.filter(([k]) => canGo(k)).map(([k, l]) => `<a href="#${k}" class="${base === k || (base === 'chantier' && k === 'chantiers') ? 'on' : ''}">${svgI(k)}<span>${l}</span>${k === 'notifs' && nb ? `<span class="nb" aria-label="${nb} non lues">${nb}</span>` : ''}</a>`).join('');
   const v = { notifs: vNotifs, suivi: vSuivi, inspections: vInspections, demandes: vDemandes, carte: vCarte, chantiers: vChantiers, chantier: vChantier, parc: vParc, espace: vEspace, magasin: vMagasin, equipe: vEquipe, couts: vCouts, reglages: vReglages }[base] || vCarte;
   $('#view').innerHTML = v(r);
 }
@@ -751,8 +787,8 @@ function vMagasin() {
 }
 function vEquipe() {
   return `<div class="top"><div><h1>Intervenants</h1><span class="mut sm">Agents, chauffeurs, mécaniciens… tous ceux qui interviennent</span></div><button class="btn p" data-act="person">+ Ajouter un intervenant</button></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Matricule</th><th>Prénom Nom</th><th>Fonction</th><th>Catégorie</th><th class="n">Taux horaire</th><th>Chantiers</th><th></th></tr></thead><tbody>
-  ${S.I.map((i) => `<tr><td class="mut">${esc(i.mat)}</td><td style="font-weight:500">${esc(nomI(i))}</td><td>${esc(i.fct)}</td><td>${esc(i.cat)}</td><td class="n">${fcfa(S.cats[i.cat])}</td><td class="mut">${S.C.filter((c) => c.inter.includes(i.id)).map((c) => esc(c.nom)).join(', ') || '—'}</td><td class="n"><button class="btn l" data-act="person" data-id="${i.id}">Modifier</button></td></tr>`).join('')}
+  <div class="scroll"><table class="stack"><thead><tr><th>Matricule</th><th>Prénom Nom</th><th>Fonction</th><th>Profil</th><th>Catégorie</th><th class="n">Taux horaire</th><th>Chantiers</th><th></th></tr></thead><tbody>
+  ${S.I.map((i) => `<tr><td class="mut">${esc(i.mat)}</td><td style="font-weight:500">${esc(nomI(i))}</td><td>${esc(i.fct)}</td><td class="mut">${esc(PROFILS[profOf(i)][0])}</td><td>${esc(i.cat)}</td><td class="n">${fcfa(S.cats[i.cat])}</td><td class="mut">${S.C.filter((c) => c.inter.includes(i.id)).map((c) => esc(c.nom)).join(', ') || '—'}</td><td class="n"><button class="btn l" data-act="person" data-id="${i.id}">Modifier</button></td></tr>`).join('')}
   </tbody></table></div>`;
 }
 function vReglages() {
@@ -888,6 +924,7 @@ document.addEventListener('click', (ev) => {
     else { render(); dfSheet(d.id); toast('Demande ' + d.num + ' enregistrée'); }
   }
   else if (a === 'dfSheet') dfSheet(id);
+  else if (a === 'logout') { S.auth = false; S.prof = ''; ui.login = { who: '', prof: '' }; save(); location.hash = ''; render(); }
   else if (a === 'dfRelance') { const d = dfOf(id), n = daysSince(sentAt(d)), m = mach(d.m) || {}; destAppro().forEach((i) => notify(i.id, 'Relance : ' + d.num + ' · ' + (m.code || '') + ' attend votre validation depuis ' + n + ' j', d.id)); d.h.push({ k: 'relance', t: Date.now(), who: S.me, txt: 'Relance envoyée aux appros (en attente depuis ' + n + ' j)' }); save(); render(); dfSheet(id); toast('Relance envoyée à ' + destAppro().map(nomI).join(', ')); }
   else if (a === 'nOpen') { const n = S.N.find((x) => x.id === id); if (n) { n.lu = true; save(); render(); if (n.df && dfOf(n.df)) dfSheet(n.df); } }
   else if (a === 'nAll') { myNotifs().forEach((n) => { n.lu = true; }); save(); render(); }
@@ -916,7 +953,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'addField') openModal(`${hd('Ajouter un champ')}<form data-form="field" style="display:flex;flex-direction:column;gap:12px"><label class="f">Nom du champ<input name="k" required placeholder="Ex. Maître d’ouvrage"></label><label class="f">Valeur<input name="v"></label><div class="row" style="justify-content:flex-end"><button class="btn p">Ajouter</button></div></form>`);
   else if (a === 'piece') { ui.pieceFor = null; openPiece(id); }
   else if (a === 'pieceOld') { const p = id ? piece(id) : { ref: '', des: '', u: 'u', prix: '', stock: 0 }; openModal(`${hd(id ? 'Modifier l’article' : 'Nouvel article')}<form data-form="piece" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Référence<input name="ref" value="${esc(p.ref)}" required></label><label class="f">Désignation<input name="des" value="${esc(p.des)}" required></label><label class="f">Unité<input name="u" value="${esc(p.u)}"></label><label class="f">Prix unitaire (FCFA)<input name="prix" type="number" value="${esc(p.prix)}"></label><label class="f">Stock<input name="stock" type="number" value="${esc(p.stock)}"></label></div><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`); }
-  else if (a === 'person') { const i = id ? inter(id) : { prenom: '', nom: '', mat: '', cat: 'Cat. 1', fct: '' }; openModal(`${hd(id ? 'Modifier l’intervenant' : 'Nouvel intervenant')}<form data-form="person" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Prénom<input name="prenom" value="${esc(i.prenom)}" required></label><label class="f">Nom<input name="nom" value="${esc(i.nom)}" required></label><label class="f">Matricule<input name="mat" value="${esc(i.mat)}" required></label><label class="f">Catégorie<select name="cat">${Object.keys(S.cats).map((c) => `<option ${c === i.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label class="f">Fonction<input name="fct" value="${esc(i.fct)}" list="dlF"></label></div><datalist id="dlF"><option value="Chauffeur"><option value="Mécanicien"><option value="Agent de chantier"><option value="Chef de chantier"></datalist><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`); }
+  else if (a === 'person') { const i = id ? inter(id) : { prenom: '', nom: '', mat: '', cat: 'Cat. 1', fct: '' }; openModal(`${hd(id ? 'Modifier l’intervenant' : 'Nouvel intervenant')}<form data-form="person" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Prénom<input name="prenom" value="${esc(i.prenom)}" required></label><label class="f">Nom<input name="nom" value="${esc(i.nom)}" required></label><label class="f">Matricule<input name="mat" value="${esc(i.mat)}" required></label><label class="f">Catégorie<select name="cat">${Object.keys(S.cats).map((c) => `<option ${c === i.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label class="f">Fonction<input name="fct" value="${esc(i.fct)}" list="dlF"></label><label class="f">Profil dans l’application<select name="prof">${Object.entries(PROFILS).map(([k, v]) => `<option value="${k}" ${k === profOf(i.prof ? i : { prof: guessProf(i.fct || '') }) ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></label></div><datalist id="dlF"><option value="Chauffeur"><option value="Mécanicien"><option value="Agent de chantier"><option value="Chef de chantier"></datalist><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`); }
   else if (a === 'copyData') { navigator.clipboard.writeText(JSON.stringify(S)).then(() => toast('Données copiées'), () => toast('Copie refusée par le navigateur')); }
   else if (a === 'resetData') openModal(`${hd('Remettre la démo à zéro ?')}<p style="margin:0">Toutes vos saisies seront effacées et les données de démonstration reviendront.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Annuler</button><button class="btn r" data-act="resetOk">Tout effacer</button></div>`);
   else if (a === 'resetOk') { S = seed(); save(); closeModal(); render(); toast('Démo remise à zéro'); }
@@ -925,6 +962,7 @@ document.addEventListener('change', (ev) => {
   const el = ev.target, a = el.dataset.act;
   if (a === 'filt') { ui.filt[el.dataset.k] = el.value; render(); }
   else if (a === 'me') { S.me = el.value; save(); render(); }
+  else if (a === 'loginWho') { ui.login = { who: el.value, prof: '' }; render(); }
   else if (a === 'meTop') { S.me = el.value; save(); render(); toast('Connecté en tant que ' + nomI(inter(S.me))); }
   else if (a === 'assignM' || a === 'assignI') {
     const c = S.C.find((x) => x.id === ui.sel), k = a === 'assignM' ? 'mach' : 'inter', v = el.dataset.v;
@@ -978,7 +1016,7 @@ document.addEventListener('submit', (ev) => {
   }
   else if (k === 'plan') { S.plans.push({ id: uid(), m: f.dataset.id, op: d.op, seuil: +d.seuil, per: +d.per || 0 }); save(); const mid = f.dataset.id; sheetM(mid); render(); toast('Maintenance planifiée'); }
   else if (k === 'piece') { const vals = { ref: d.ref, des: d.des, u: d.u || 'u', prix: +d.prix, stock: +d.stock }; const p = f.dataset.id ? piece(f.dataset.id) : null; if (p) Object.assign(p, vals); else { const np = { id: uid(), ...vals }; S.P.push(np); if (ui.pieceFor) { const m = mach(ui.pieceFor); m.pieces = [...(m.pieces || []), np.id]; save(); render(); fiche(m.id); ui.pieceFor = null; return; } } save(); closeModal(); render(); }
-  else if (k === 'person') { const vals = { prenom: d.prenom, nom: d.nom, mat: d.mat, cat: d.cat, fct: d.fct }; const i = f.dataset.id ? inter(f.dataset.id) : null; if (i) Object.assign(i, vals); else S.I.push({ id: uid(), ...vals }); save(); closeModal(); render(); }
+  else if (k === 'person') { const vals = { prenom: d.prenom, nom: d.nom, mat: d.mat, cat: d.cat, fct: d.fct, prof: d.prof }; const i = f.dataset.id ? inter(f.dataset.id) : null; if (i) Object.assign(i, vals); else S.I.push({ id: uid(), ...vals }); save(); closeModal(); render(); }
   else if (k === 'dfRefuse') { const x = dfOf(f.dataset.id); x.statut = 'refusee'; x.refus = d.motif; hist(x, 'refusee', 'Refusée : ' + d.motif); save(); render(); dfSheet(x.id); }
   else if (k === 'dfOrder') { const x = dfOf(f.dataset.id); x.cmd = { fourn: d.fourn, bc: d.bc, prevue: new Date(d.prevue + 'T12:00').getTime() }; x.statut = 'commandee'; hist(x, 'commandee', 'Commande ' + d.bc + ' chez ' + d.fourn + ', livraison prévue le ' + dateOnly(x.cmd.prevue)); save(); render(); dfSheet(x.id); toast('Commande enregistrée'); }
   else if (k === 'dfRecv') {
@@ -989,6 +1027,7 @@ document.addEventListener('submit', (ev) => {
     hist(x, all ? 'recue' : 'partielle', (all ? 'Toutes les pièces reçues' : 'Réception partielle') + (add.length ? ' : ' + add.join(', ') : ''));
     save(); render(); dfSheet(x.id); toast(all ? 'Pièces reçues · la demande peut être clôturée' : 'Réception partielle enregistrée');
   }
+  else if (k === 'login') { if (!d.who) return; S.me = d.who; S.prof = d.prof; S.auth = true; ui.login = null; save(); location.hash = ''; render(); toast('Bienvenue ' + nomI(inter(S.me)) + ' · ' + PROFILS[S.prof][0]); }
   else if (k === 'settings') { Object.keys(S.cats).forEach((c) => { S.cats[c] = +d['cat:' + c] || 0; }); S.hJour = +d.hJour || 8; S.appro = { nom: d.apNom || 'Service approvisionnement', email: (d.apMail || '').trim(), dest: S.I.filter((i) => d['dest:' + i.id]).map((i) => i.id) }; save(); render(); toast('Réglages enregistrés'); }
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal').classList.contains('open')) closeModal(); });
