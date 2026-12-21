@@ -304,6 +304,7 @@ function dfSheet(id) {
   const ap = canAppro(); if (!ap && ['envoyee', 'validee', 'commandee', 'partielle'].includes(d.statut)) acts.push('<span class="mut sm" style="align-self:center">Validation, commande et réception : service appro</span>');
   if (can('envoyee') && ap) acts.push('<button class="btn" data-act="dfRefuse" data-id="' + d.id + '">Refuser</button>', '<button class="btn p" data-act="dfValid" data-id="' + d.id + '">Valider (appros)</button>');
   if (can('validee') && ap) acts.push('<button class="btn p" data-act="dfOrder" data-id="' + d.id + '">Passer commande</button>');
+  if ((can('commandee') || can('partielle')) && ap && d.cmd) acts.push('<button class="btn" data-act="dfPrev" data-id="' + d.id + '">Modifier la date de livraison</button>');
   if ((can('commandee') || can('partielle')) && ap) acts.push('<button class="btn p" data-act="dfRecv" data-id="' + d.id + '">Réceptionner les pièces</button>');
   if (can('recue')) acts.push('<button class="btn p" data-act="dfClose" data-id="' + d.id + '">Clôturer la demande</button>');
   openModal(`${hd(esc(d.num) + ' · ' + esc(m.code || ''))}
@@ -924,6 +925,7 @@ document.addEventListener('click', (ev) => {
     else { render(); dfSheet(d.id); toast('Demande ' + d.num + ' enregistrée'); }
   }
   else if (a === 'dfSheet') dfSheet(id);
+  else if (a === 'dfPrev') { const d = dfOf(id); smallForm('Date de livraison · ' + esc(d.num), 'dfPrev', id, `<label class="f">Nouvelle date de livraison prévue<input name="prevue" type="date" required value="${d.cmd && d.cmd.prevue ? isoDay(d.cmd.prevue) : ''}"></label><label class="f">Motif (facultatif)<input name="motif" placeholder="Ex. retard fournisseur, transport"></label>`); }
   else if (a === 'logout') { S.auth = false; S.prof = ''; ui.login = { who: '', prof: '' }; save(); location.hash = ''; render(); }
   else if (a === 'dfRelance') { const d = dfOf(id), n = daysSince(sentAt(d)), m = mach(d.m) || {}; destAppro().forEach((i) => notify(i.id, 'Relance : ' + d.num + ' · ' + (m.code || '') + ' attend votre validation depuis ' + n + ' j', d.id)); d.h.push({ k: 'relance', t: Date.now(), who: S.me, txt: 'Relance envoyée aux appros (en attente depuis ' + n + ' j)' }); save(); render(); dfSheet(id); toast('Relance envoyée à ' + destAppro().map(nomI).join(', ')); }
   else if (a === 'nOpen') { const n = S.N.find((x) => x.id === id); if (n) { n.lu = true; save(); render(); if (n.df && dfOf(n.df)) dfSheet(n.df); } }
@@ -1018,6 +1020,7 @@ document.addEventListener('submit', (ev) => {
   else if (k === 'piece') { const vals = { ref: d.ref, des: d.des, u: d.u || 'u', prix: +d.prix, stock: +d.stock }; const p = f.dataset.id ? piece(f.dataset.id) : null; if (p) Object.assign(p, vals); else { const np = { id: uid(), ...vals }; S.P.push(np); if (ui.pieceFor) { const m = mach(ui.pieceFor); m.pieces = [...(m.pieces || []), np.id]; save(); render(); fiche(m.id); ui.pieceFor = null; return; } } save(); closeModal(); render(); }
   else if (k === 'person') { const vals = { prenom: d.prenom, nom: d.nom, mat: d.mat, cat: d.cat, fct: d.fct, prof: d.prof }; const i = f.dataset.id ? inter(f.dataset.id) : null; if (i) Object.assign(i, vals); else S.I.push({ id: uid(), ...vals }); save(); closeModal(); render(); }
   else if (k === 'dfRefuse') { const x = dfOf(f.dataset.id); x.statut = 'refusee'; x.refus = d.motif; hist(x, 'refusee', 'Refusée : ' + d.motif); save(); render(); dfSheet(x.id); }
+  else if (k === 'dfPrev') { const x = dfOf(f.dataset.id), old = x.cmd.prevue; x.cmd.prevue = new Date(d.prevue + 'T12:00').getTime(); hist(x, 'prevue', 'Livraison prévue déplacée du ' + dateOnly(old) + ' au ' + dateOnly(x.cmd.prevue) + (d.motif ? ' : ' + d.motif : '')); notify(x.dem, 'Livraison de ' + x.num + ' prévue désormais le ' + dateOnly(x.cmd.prevue), x.id); save(); render(); dfSheet(x.id); toast('Date de livraison modifiée'); }
   else if (k === 'dfOrder') { const x = dfOf(f.dataset.id); x.cmd = { fourn: d.fourn, bc: d.bc, prevue: new Date(d.prevue + 'T12:00').getTime() }; x.statut = 'commandee'; hist(x, 'commandee', 'Commande ' + d.bc + ' chez ' + d.fourn + ', livraison prévue le ' + dateOnly(x.cmd.prevue)); save(); render(); dfSheet(x.id); toast('Commande enregistrée'); }
   else if (k === 'dfRecv') {
     const x = dfOf(f.dataset.id); let add = [];
