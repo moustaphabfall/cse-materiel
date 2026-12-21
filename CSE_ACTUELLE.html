@@ -397,18 +397,22 @@ function vSuivi() {
 }
 
 /* --- inspection --- */
+const sitesOf = (iid) => S.C.filter((c) => c.inter.includes(iid));
 function newIns(mid) {
-  const mySite = S.C.find((c) => c.inter.includes(S.me) && c.mach.length) || S.C.find((c) => c.mach.length);
-  const m = mid ? mach(mid) : (mySite && mach(mySite.mach[0])) || S.M[0], site = siteOf(m.id);
-  const me = S.I.find((i) => i.id === S.me && /méca/i.test(i.fct)) || S.I.find((i) => /méca/i.test(i.fct)) || S.I[0];
-  draftINS = { id: uid(), num: '', c: site ? site.id : '', m: m.id, t: Date.now(), insp: me.id, etat: 'surveiller', immob: false, cpt: Math.round(cptLive(m)), anomalies: [{ d: '', g: 'Majeure' }], lignes: [], df: null, fam: (m.pieces || []).length ? MINE : 'Filtration' };
+  const me = inter(S.me) || S.I[0], mine = sitesOf(me.id);
+  let site = mid ? siteOf(mid) : null;
+  if (!site || !mine.includes(site)) site = mine[0] || null;
+  const x = { id: uid(), num: '', c: site ? site.id : '', m: '', t: Date.now(), insp: me.id, etat: 'surveiller', immob: false, cpt: 0, anomalies: [{ d: '', g: 'Majeure' }], lignes: [], df: null, fam: 'Filtration' };
+  draftINS = x; const l = insMach(x), m = (mid && l.find((y) => y.id === mid)) || l[0];
+  if (m) { x.m = m.id; x.cpt = Math.round(cptLive(m)); x.fam = (m.pieces || []).length ? MINE : 'Filtration'; }
   insForm();
 }
-const insMach = (x) => S.M.filter((m) => (siteOf(m.id) || { id: '' }).id === (x.c || ''));
+const insMach = (x) => x.c ? S.M.filter((m) => (siteOf(m.id) || {}).id === x.c) : [];
 function insForm() {
   const x = draftINS;
   openModal(`${hd('Inspection')}
-  <div class="grid2"><label class="f">Chantier<select data-db="c" data-ctx="ins">${S.C.map((c) => `<option value="${c.id}" ${c.id === x.c ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}<option value="" ${!x.c ? 'selected' : ''}>Magasin Dakar</option></select></label>
+  ${(() => { const mine = sitesOf(x.insp), c = S.C.find((y) => y.id === x.c); return !mine.length ? `<div class="banner">${esc(nomI(inter(x.insp)))} : aucun chantier rattaché. Rattachez cette personne à un chantier (menu Chantiers) pour inspecter ses machines.</div>` : mine.length > 1 ? `<label class="f">Chantier · ${esc(nomI(inter(x.insp)))} est rattaché à ${mine.length} chantiers<select data-db="c" data-ctx="ins">${mine.map((y) => `<option value="${y.id}" ${y.id === x.c ? 'selected' : ''}>${esc(y.nom)}</option>`).join('')}</select></label>` : `<span class="chip" style="align-self:flex-start">Chantier : ${esc(c.nom)}</span>`; })()}
+  <div class="grid2">
   <label class="f">Équipement · ${insMach(x).length} sur ce chantier<select data-db="m" data-ctx="ins">${insMach(x).map((m) => `<option value="${m.id}" ${m.id === x.m ? 'selected' : ''}>${esc(m.code)} · ${esc(m.type)} ${esc(m.marque)}</option>`).join('') || '<option value="">Aucun équipement sur ce chantier</option>'}</select></label>
   <label class="f">Inspecteur<select data-db="insp" data-ctx="ins">${S.I.map((i) => `<option value="${i.id}" ${i.id === x.insp ? 'selected' : ''}>${esc(nomI(i))} · ${esc(i.fct)}</option>`).join('')}</select></label>
   <label class="f">État général<select data-db="etat" data-ctx="ins">${Object.entries(ETAT_INS).map(([k, v]) => `<option value="${k}" ${k === x.etat ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -930,11 +934,12 @@ document.addEventListener('change', (ev) => {
   }
   else if (a === 'dfFilt') { (ui.dfF = ui.dfF || {})[el.dataset.k] = el.value; render(); }
   else if (el.dataset.db) {
-    const ctx = el.dataset.ctx, Dr = ctx === 'ins' ? draftINS : draftDF, k = el.dataset.db;
+    const ctx = el.dataset.ctx, Dr = ctx === 'ins' ? draftINS : draftDF; let k = el.dataset.db;
     if (k === 'otype') { Dr.origine.type = el.value; if (el.value !== 'Inspection') Dr.origine.ins = null; }
     else if (k === 'immob') Dr.immob = el.checked;
     else if (k === 'cpt') Dr.cpt = +el.value;
     else Dr[k] = el.value;
+    if (k === 'insp' && ctx === 'ins') { const ms = sitesOf(Dr.insp); if (!ms.some((y) => y.id === Dr.c)) Dr.c = ms[0] ? ms[0].id : ''; k = 'c'; }
     if (k === 'c' && ctx === 'ins') { const l = insMach(Dr); Dr.m = l[0] ? l[0].id : ''; if (Dr.m) Dr.cpt = Math.round(cptLive(mach(Dr.m))); insForm(); return; }
     if (k === 'm' && ctx === 'ins') Dr.cpt = Math.round(cptLive(mach(el.value)));
     if (k === 'm' || k === 'etat') ctx === 'ins' ? insForm() : dfForm();
