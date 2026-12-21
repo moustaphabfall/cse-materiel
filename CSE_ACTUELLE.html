@@ -78,6 +78,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--g3)}
 .who{display:flex;flex-direction:column;gap:2px;padding:0 6px 10px}body.out .side{display:none}.who select{font:inherit;font-size:14px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
 .nav a .nb{margin-left:auto;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
 @media(max-width:860px){.who{flex:none;padding:0 6px 0 0}.who .mut{display:none}}
+.srch{position:relative;max-width:640px}.srch input{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}.srch input:focus{border-color:var(--g);outline:none}
+.qbox{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:6px 12px 10px;margin-top:6px;background:var(--bg);max-height:420px;overflow:auto}
+.qr{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:9px 6px;border-bottom:1px solid var(--line2);cursor:pointer;border-radius:8px}.qr:hover,.qr:focus-visible{background:var(--g3)}.qr:focus-visible{outline:2px solid var(--g)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .chg{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:9px;color:var(--g);text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);margin-bottom:8px}
 .chg:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 @media(max-width:860px){.chg{flex:none;white-space:nowrap;margin:0 4px 0 0}.chg span{font-size:13px}}
@@ -636,6 +640,20 @@ function closeModal() { $('#modal').classList.remove('open'); }
 const hd = (t) => `<div class="hd"><h2>${t}</h2><button class="x" data-act="close" aria-label="Fermer">×</button></div>`;
 
 /* ---------- vue : carte ---------- */
+const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function qResults(q) {
+  q = norm(q).trim(); if (!q) return '';
+  const hit = (...f) => f.some((x) => norm(x).includes(q));
+  const ch = S.C.filter((c) => hit(c.nom, c.region, c.dept, c.commune));
+  const pe = S.I.filter((i) => hit(nomI(i), i.mat, i.fct));
+  const ma = S.M.filter((m) => hit(m.code, m.type, m.marque, m.modele, m.serie));
+  const row = (act, h, t, sub) => `<button type="button" class="qr" data-act="${act}" ${h}><b>${t}</b><span class="mut sm">${sub}</span></button>`;
+  const grp = (t, a) => a.length ? `<span class="lab" style="margin:8px 0 2px">${t}</span>${a.join('')}` : '';
+  const html = grp('Chantiers', ch.map((c) => row('go', `data-h="#chantier-${c.id}"`, esc(c.nom), esc(c.region + ' · ' + c.commune) + ' · ' + c.mach.length + ' machine' + (c.mach.length > 1 ? 's' : '') + ' · ' + c.inter.length + ' intervenant' + (c.inter.length > 1 ? 's' : ''))))
+    + grp('Opérateurs et intervenants', pe.map((i) => { const cs = S.C.filter((c) => c.inter.includes(i.id)); return row(cs.length ? 'go' : 'noop', cs.length ? `data-h="#chantier-${cs[0].id}"` : '', esc(nomI(i)) + ' <span class="mut sm">' + esc(i.mat) + '</span>', esc(i.fct) + ' · ' + (cs.map((c) => esc(c.nom)).join(', ') || 'aucun chantier')); }))
+    + grp('Machines', ma.map((m) => { const o = siteOf(m.id); return row('fiche', `data-id="${m.id}"`, esc(m.code) + ' · ' + esc(m.type), esc(m.marque + ' ' + m.modele) + ' · ' + esc(o ? o.nom : 'Magasin Dakar')); }));
+  return html ? `<div class="qbox">${html}</div>` : '<div class="qbox"><span class="mut sm">Aucun résultat.</span></div>';
+}
 function vCarte() {
   const sites = (r) => S.C.filter((c) => c.region === r);
   const paths = REGIONS.map((r) => {
@@ -663,6 +681,7 @@ function vCarte() {
     </div>`;
   }
   return `<div class="top"><div><h1>Carte du Sénégal</h1><span class="mut sm">Cliquez sur une région, puis choisissez le département et la commune</span></div></div>
+  <div class="srch"><label class="sr-only" for="q">Rechercher un chantier, un opérateur ou une machine</label><input id="q" type="search" autocomplete="off" placeholder="Rechercher un chantier, un opérateur, une machine…" value="${esc(ui.q || '')}"><div id="qres">${qResults(ui.q || '')}</div></div>
   <div class="mapwrap"><div class="card map"><svg viewBox="-40 -10 ${MAPW + 50} ${MAPH + 20}" role="img" aria-label="Carte des 14 régions du Sénégal" style="color:var(--ink)">${paths}${labels}${pins}
     <rect x="14" y="214" width="16" height="16" rx="3" fill="currentColor"/><text x="22" y="252" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">Centre Dakar</text>
     <text x="190" y="396" text-anchor="middle" font-size="11" style="fill:var(--mut)" font-style="italic">Gambie</text></svg>
@@ -995,6 +1014,7 @@ document.addEventListener('change', (ev) => {
   }
 });
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.matches && d.matches('details.ms')) ui.open[d.dataset.key] = d.open; }, true);
+document.addEventListener('input', (ev) => { if (ev.target.id === 'q') { ui.q = ev.target.value; $('#qres').innerHTML = qResults(ui.q); } });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   const f = ev.target, k = f.dataset.form, d = Object.fromEntries(new FormData(f));
