@@ -70,6 +70,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--g3)}
 .trk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
 .trk li{display:flex;flex-direction:column;gap:2px;font-size:12px;border-top:3px solid var(--line);padding-top:6px}
 .trk li b{font-size:13px;font-weight:600}.trk li.ok{border-color:var(--g)}.trk li.cur{border-color:var(--red)}
+.trk li:not(.ok):not(.cur){color:var(--mut);opacity:.55}.trk li:not(.ok):not(.cur) b{color:var(--mut)}
 .trk .d{display:none}
 .pk{display:flex;flex-direction:column;max-height:260px;overflow:auto}
 .pkr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14px}
@@ -205,7 +206,8 @@ function tracker(d) {
   if (d.statut === 'partielle') steps[steps.length - 2][1] = null;
   const part = d.statut === 'partielle' ? when('partielle') : null;
   if (d.statut === 'refusee') return `<div class="banner">Demande refusée le ${dateOnly(when('refusee') || Date.now())}${d.refus ? ' : ' + esc(d.refus) : ''}.</div>`;
-  let cur = steps.findIndex((s) => !s[1]);
+  if (d.statut === 'brouillon') steps.forEach((x) => { x[1] = null; });
+  let cur = d.statut === 'brouillon' ? -1 : steps.findIndex((s) => !s[1]);
   return `<ol class="trk" aria-label="Avancement de la demande">${steps.map(([l, t], i) => `<li class="${t ? 'ok' : i === cur ? 'cur' : ''}"><span class="d" aria-hidden="true"></span><b>${l}</b><span class="mut">${t ? dateOnly(t) : i === cur && part && l === 'Pièces reçues' ? 'partielle · ' + dateOnly(part) : i === cur ? 'en attente' : ''}</span></li>`).join('')}</ol>`;
 }
 
@@ -265,7 +267,7 @@ function dfSheet(id) {
   if (can('commandee') || can('partielle')) acts.push('<button class="btn p" data-act="dfRecv" data-id="' + d.id + '">Réceptionner les pièces</button>');
   if (can('recue')) acts.push('<button class="btn p" data-act="dfClose" data-id="' + d.id + '">Clôturer la demande</button>');
   openModal(`${hd(esc(d.num) + ' · ' + esc(m.code || ''))}
-  <div class="row">${dfPill(d)}${d.urg === 'Urgente' ? '<span class="pill pr">Urgente</span>' : ''}<span class="mut sm">Émise le ${dateOnly(d.t)} par ${esc(who(d.dem))}</span></div>
+  <div class="row">${dfPill(d)}${d.urg === 'Urgente' ? '<span class="pill pr">Urgente</span>' : ''}<span class="mut sm">${d.statut === 'brouillon' ? 'Brouillon créé le ' + dateOnly(d.t) + ' par ' + esc(who(d.dem)) + ' · pas encore émise' : 'Émise le ' + dateOnly(d.t) + ' par ' + esc(who(d.dem))}</span></div>
   ${tracker(d)}
   <div class="grid2" style="gap:0 16px;border-top:1px solid var(--line2)">${[['Équipement', (m.code || '') + ' · ' + (m.type || '') + ' ' + (m.marque || '') + ' ' + (m.modele || '')], ['Chantier', site ? site.nom : 'Magasin Dakar'], ['Origine', d.origine.type + (ins ? ' · ' + ins.num : '')], ['Motif', d.motif || '—'], ...(d.cmd ? [['Fournisseur', d.cmd.fourn], ['Bon de commande', d.cmd.bc], ['Livraison prévue', dateOnly(d.cmd.prevue)]] : [])].map(([k, v]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><div class="mut sm">${esc(k)}</div><div style="font-weight:500">${esc(v)}</div></div>`).join('')}</div>
   ${ins ? `<button class="btn l" data-act="insSheet" data-id="${ins.id}" style="align-self:flex-start">Voir l\u2019inspection ${esc(ins.num)}</button>` : ''}
