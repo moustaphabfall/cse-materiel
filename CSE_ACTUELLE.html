@@ -206,7 +206,8 @@ const dfOf = (id) => S.DF.find((d) => d.id === id);
 const insOf = (id) => S.INS.find((x) => x.id === id);
 const dfTot = (d) => d.lignes.reduce((s, l) => s + (+l.q || 0) * (+l.prix || 0), 0);
 const dfPill = (d) => `<span class="pill ${DFS[d.statut][1]}">${DFS[d.statut][0]}</span>`;
-const dfLate = (d) => !!(d.cmd && d.cmd.prevue && ['commandee', 'partielle'].includes(d.statut) && d.cmd.prevue < Date.now());
+const endDay = (t) => { const x = new Date(t); x.setHours(23, 59, 59, 999); return x.getTime(); };
+const dfLate = (d) => !!(d.cmd && d.cmd.prevue && ['commandee', 'partielle'].includes(d.statut) && endDay(d.cmd.prevue) < Date.now());
 const sentAt = (d) => { const e = (d.h || []).filter((x) => x.k === 'envoyee').pop(); return e ? e.t : d.t; };
 const dfStale = (d) => d.statut === 'envoyee' && Date.now() - sentAt(d) > 2 * D;
 const dfWait = (mid) => S.DF.filter((d) => d.m === mid && DF_OPEN.includes(d.statut)).sort((a, b) => b.t - a.t)[0];
@@ -482,7 +483,7 @@ function vSuivi() {
       <span class="mut sm">${esc(site ? site.nom : 'Magasin Dakar')} · ${esc(d.num)} · ${fcfa(dfTot(d))}${immo != null ? ' · <b style="color:var(--redink)">' + (immo ? 'immobilisée depuis ' + immo + ' j' : 'immobilisée depuis aujourd\u2019hui') + '</b>' : ''}</span>
       ${ins ? `<span class="sm">Inspection ${esc(ins.num)} du ${dateOnly(ins.t)} : ${esc(ins.anomalies.map((a) => a.d + ' (' + a.g.toLowerCase() + ')').join(' ; '))}</span>` : d.motif ? `<span class="sm">${esc(d.motif)}</span>` : ''}
       ${tracker(d)}
-      ${prev ? `<span class="sm" style="${prev < Date.now() ? 'color:var(--redink);font-weight:600' : ''}">Livraison prévue le ${dateOnly(prev)}${prev < Date.now() ? ' · en retard' : ' · dans ' + Math.ceil((prev - Date.now()) / D) + ' j'}</span>` : ''}</button>`;
+      ${prev ? (() => { const lt = endDay(prev) < Date.now(), today = !lt && dateOnly(prev) === dateOnly(Date.now()); return `<span class="sm" style="${lt ? 'color:var(--redink);font-weight:600' : ''}">Livraison prévue le ${dateOnly(prev)}${lt ? ' · en retard' : today ? ' · aujourd’hui' : ' · dans ' + Math.ceil((endDay(prev) - Date.now()) / D) + ' j'}</span>`; })() : ''}</button>`;
   };
   const late = open.filter(dfLate);
   return `<div class="top"><div><h1>Suivi des dépannages</h1><span class="mut sm">De l\u2019inspection à l\u2019arrivée des pièces · ${open.length} demandes ouvertes</span></div><button class="btn" data-act="depXls">Exporter le rapport (Excel)</button></div>
@@ -894,7 +895,7 @@ async function depXls() {
     const H = (d, k) => (d.h || []).filter((x) => x.k === k).pop();
     const open = S.DF.filter((d) => !['cloturee', 'refusee', 'brouillon'].includes(d.statut)).sort((a, b) => (b.urg === 'Urgente') - (a.urg === 'Urgente') || a.t - b.t);
     const row = (d) => { const m = mach(d.m) || {}, c = siteOf(d.m), ins = d.origine.ins ? insOf(d.origine.ins) : null, e = etat(d.m), immo = ins && ins.immob ? daysSince(ins.t) : e && e.e === 'panne' && d.m ? daysSince(e.t) : '', prev = d.cmd ? d.cmd.prevue : null, late = dfLate(d);
-      return [m.code || 'Magasin', m.type || 'Réapprovisionnement', c ? c.nom : 'Magasin Dakar', d.num, DFS[d.statut][0], d.urg, ins ? ins.num + ' du ' + dateOnly(ins.t) : d.origine.type, ins ? ins.anomalies.map((a) => a.d + ' (' + a.g.toLowerCase() + ')' + (a.ot ? ' · réglé' : '')).join(' ; ') : d.motif || '', immo, dateOnly(d.t), H(d, 'validee') ? dateOnly(H(d, 'validee').t) : '', d.cmd ? d.cmd.fourn + ' · ' + d.cmd.bc : '', prev ? dateOnly(prev) : '', late ? Math.floor((now - prev) / D) : '', dfTot(d)]; };
+      return [m.code || 'Magasin', m.type || 'Réapprovisionnement', c ? c.nom : 'Magasin Dakar', d.num, DFS[d.statut][0], d.urg, ins ? ins.num + ' du ' + dateOnly(ins.t) : d.origine.type, ins ? ins.anomalies.map((a) => a.d + ' (' + a.g.toLowerCase() + ')' + (a.ot ? ' · réglé' : '')).join(' ; ') : d.motif || '', immo, dateOnly(d.t), H(d, 'validee') ? dateOnly(H(d, 'validee').t) : '', d.cmd ? d.cmd.fourn + ' · ' + d.cmd.bc : '', prev ? dateOnly(prev) : '', late ? Math.max(1, Math.ceil((now - endDay(prev)) / D)) : '', dfTot(d)]; };
     const head = ['Engin', 'Type', 'Chantier', 'N° DF', 'Statut', 'Urgence', 'Origine', 'Défauts / motif', 'Jours d’immobilisation', 'Émise le', 'Validée le', 'Commande', 'Livraison prévue', 'Jours de retard', 'Montant estimé (FCFA)'];
     const late = open.filter(dfLate).length, immo = open.filter((d) => row(d)[8] !== '').length;
     const a1 = [['RAPPORT DE SUIVI DES DÉPANNAGES · Compagnie Sahélienne d’Entreprises'], ['Édité le ' + dt(now) + ' par ' + nomI(inter(S.me) || {})], [open.length + ' demande' + (open.length > 1 ? 's' : '') + ' ouverte' + (open.length > 1 ? 's' : '') + ' · ' + immo + ' engin' + (immo > 1 ? 's' : '') + ' immobilisé' + (immo > 1 ? 's' : '') + ' · ' + late + ' livraison' + (late > 1 ? 's' : '') + ' en retard · ' + fcfa(open.reduce((x, d) => x + dfTot(d), 0)) + ' engagés'], [], head, ...open.map(row)];
