@@ -198,7 +198,7 @@ const CATALOGUE = [
 const MARQ = { 'FH-01': 'Fleetguard', 'FY-02': 'Donaldson', 'FA-03': 'Donaldson', 'FG-04': 'Fleetguard', 'HM-10': 'Total', 'HY-11': 'Total', 'HT-12': 'Total', 'GR-20': 'Total', 'JV-30': 'Hallite', 'FL-31': 'Manuli', 'CR-40': 'Gates', 'PF-50': 'Bosch', 'BT-60': 'Varta', 'PN-80': 'Michelin', 'DG-70': 'ESCO', 'LN-71': 'Caterpillar' };
 const MINS = { 'FH-01': 10, 'FY-02': 5, 'FA-03': 25, 'FG-04': 10, 'HM-10': 200, 'HY-11': 150, 'HT-12': 50, 'GR-20': 30, 'JV-30': 2, 'FL-31': 3, 'CR-40': 3, 'PF-50': 4, 'BT-60': 2, 'PN-80': 2, 'DG-70': 8, 'LN-71': 1 };
 const MVK = { entree: ['Entrée', 'pg'], sortie: ['Sortie', 'pb'], ajust: ['Inventaire', 'pn'] };
-const DFS = { brouillon: ['Brouillon', 'pn'], envoyee: ['Envoyée aux appros', 'po'], validee: ['Validée', 'pg'], commandee: ['Commandée', 'pb'], partielle: ['Réception partielle', 'po'], recue: ['Pièces reçues', 'pg'], cloturee: ['Clôturée', 'pn'], refusee: ['Refusée', 'pr'] };
+const DFS = { brouillon: ['Brouillon', 'pn'], envoyee: ['À valider', 'po'], validee: ['Validée', 'pg'], commandee: ['Commandée', 'pb'], partielle: ['Réception partielle', 'po'], recue: ['Pièces reçues', 'pg'], cloturee: ['Clôturée', 'pn'], refusee: ['Refusée', 'pr'] };
 const DF_OPEN = ['envoyee', 'validee', 'commandee', 'partielle', 'recue'];
 const ETAT_INS = { bon: 'Bon état', surveiller: 'À surveiller', hs: 'Hors service' };
 const GRAV = ['Mineure', 'Majeure', 'Critique'];
@@ -220,10 +220,15 @@ function nextNum(prefix, list) {
 const lineOf = (p, q) => ({ p: p.id, ref: p.ref, des: p.des, fam: p.fam || 'Divers', q, u: p.u, prix: p.prix, recu: 0 });
 function hist(d, k, txt) { d.h = d.h || []; d.h.push({ k, t: Date.now(), who: S.me, txt }); if (d.num && /^DF-/.test(d.num)) notifyDF(d, k); }
 const destAppro = () => (S.appro.dest || []).map(inter).filter(Boolean);
+const decideurs = () => (S.appro.valid || []).map(inter).filter(Boolean);
+const directAppro = (d) => +S.appro.seuil > 0 && dfTot(d) < +S.appro.seuil;
+const canValid = (d) => (S.appro.valid || []).includes(S.me) || (directAppro(d) && canAppro());
+const toValidate = () => S.DF.filter((d) => d.statut === 'envoyee' && canValid(d));
 function notify(to, txt, df) { if (!to || to === S.me) return; S.N.push({ id: uid(), to, t: Date.now(), txt, df, lu: false, de: S.me }); }
 function notifyDF(d, k) {
   const m = mach(d.m) || {}, w = nomI(inter(S.me) || {}), x = d.num + ' · ' + (m.code || 'magasin');
-  if (k === 'envoyee') destAppro().forEach((i) => notify(i.id, 'Nouvelle demande de fourniture à traiter : ' + x + (d.urg === 'Urgente' ? ' (urgente)' : '') + ', envoyée par ' + w, d.id));
+  if (k === 'envoyee') { destAppro().forEach((i) => notify(i.id, 'Nouvelle demande de fourniture : ' + x + (d.urg === 'Urgente' ? ' (urgente)' : '') + ', envoyée par ' + w + (directAppro(d) ? ' · à valider par les appros' : ' · en attente de validation'), d.id)); if (!directAppro(d)) decideurs().forEach((i) => notify(i.id, 'Demande à valider : ' + x + ' · ' + fcfa(dfTot(d)) + (d.urg === 'Urgente' ? ' (urgente)' : '') + ', envoyée par ' + w, d.id)); }
+  if (k === 'validee') destAppro().forEach((i) => notify(i.id, x + ' validée par ' + w + ' · à commander', d.id));
   const lab = { validee: 'validée', refusee: 'refusée', commandee: 'commandée', partielle: 'reçue en partie', recue: 'reçue au magasin', cloturee: 'clôturée' }[k];
   if (lab) notify(d.dem, 'Votre demande ' + x + ' a été ' + lab + ' par ' + w, d.id);
 }
@@ -235,6 +240,8 @@ function migrate() {
   S.I.forEach((i) => { if (!PROFILS[i.prof]) i.prof = guessProf(i.fct || ''); });
   if (S.auth === undefined) S.auth = false;
   if (!S.appro.dest) S.appro.dest = S.I.filter((i) => /appro|magasin/i.test(i.fct)).map((i) => i.id);
+  if (!S.appro.valid) S.appro.valid = S.I.filter((i) => ['directeur', 'rmat'].includes(i.prof)).map((i) => i.id);
+  if (S.appro.seuil === undefined) S.appro.seuil = 0;
   CATALOGUE.forEach(([ref, des, u, prix, stock, fam]) => { const p = S.P.find((x) => x.ref === ref); if (p) { if (!p.fam) p.fam = fam; } else S.P.push({ id: uid(), ref, des, u, prix, stock, fam }); });
   S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; if (p.marque === undefined) p.marque = MARQ[p.ref] || ''; if (p.min === undefined) p.min = MINS[p.ref] || 0; });
   S.MV = S.MV || [];
@@ -261,7 +268,7 @@ function tracker(d) {
   const by = (k) => { const e = (d.h || []).filter((x) => x.k === k).pop(); const i = e && inter(e.who); return i ? i.prenom + ' ' + i.nom.charAt(0) + '.' : ''; };
   const steps = [];
   if (ins) steps.push(['Inspection', ins.t, (inter(ins.insp) || {}).prenom || '']);
-  steps.push(['DF émise', when('emise') || d.t, by('emise')], ['Envoyée aux appros', when('envoyee'), by('envoyee')], ['Validée', when('validee'), by('validee')], ['Commandée', when('commandee'), by('commandee')], ['Pièces reçues', when('recue') || null, by('recue')], ['Clôturée', when('cloturee'), by('cloturee')]);
+  steps.push(['DF émise', when('emise') || d.t, by('emise')], ['Envoyée aux appros', when('envoyee'), by('envoyee')], ['Validée par un décideur', when('validee'), by('validee')], ['Commandée', when('commandee'), by('commandee')], ['Pièces reçues', when('recue') || null, by('recue')], ['Clôturée', when('cloturee'), by('cloturee')]);
   if (d.statut === 'partielle') steps[steps.length - 2][1] = null;
   const part = d.statut === 'partielle' ? when('partielle') : null;
   if (d.statut === 'refusee') return `<div class="banner">Demande refusée le ${dateOnly(when('refusee') || Date.now())}${d.refus ? ' : ' + esc(d.refus) : ''}.</div>`;
@@ -323,8 +330,10 @@ function dfSheet(id) {
   const acts = [];
   if (can('brouillon')) acts.push('<button class="btn" data-act="dfEdit" data-id="' + d.id + '">Modifier</button>', '<button class="btn" data-act="dfDel" data-id="' + d.id + '">Supprimer</button>', '<button class="btn p" data-act="dfSend" data-id="' + d.id + '">Envoyer aux appros</button>');
   if (dfStale(d)) acts.push('<button class="btn r" data-act="dfRelance" data-id="' + d.id + '">Relancer les appros</button>');
-  const ap = canAppro(); if (!ap && ['envoyee', 'validee', 'commandee', 'partielle'].includes(d.statut)) acts.push('<span class="mut sm" style="align-self:center">Validation, commande et réception : service appro</span>');
-  if (can('envoyee') && ap) acts.push('<button class="btn" data-act="dfRefuse" data-id="' + d.id + '">Refuser</button>', '<button class="btn p" data-act="dfValid" data-id="' + d.id + '">Valider (appros)</button>');
+  const ap = canAppro(), cv = canValid(d), dec = directAppro(d) ? destAppro() : decideurs();
+  if (can('envoyee') && !cv) acts.push('<span class="mut sm" style="align-self:center">En attente de validation par ' + esc(dec.length ? dec.map(nomI).join(', ') : 'un décideur (à choisir dans Réglages)') + '</span>');
+  if (!ap && ['validee', 'commandee', 'partielle'].includes(d.statut)) acts.push('<span class="mut sm" style="align-self:center">Commande et réception : service appro</span>');
+  if (can('envoyee') && cv) acts.push('<button class="btn" data-act="dfRefuse" data-id="' + d.id + '">Refuser</button>', '<button class="btn p" data-act="dfValid" data-id="' + d.id + '">Valider la demande</button>');
   if (can('validee') && ap) acts.push('<button class="btn p" data-act="dfOrder" data-id="' + d.id + '">Passer commande</button>');
   if ((can('commandee') || can('partielle')) && ap && d.cmd) acts.push('<button class="btn" data-act="dfPrev" data-id="' + d.id + '">Modifier la date de livraison</button>');
   if ((can('commandee') || can('partielle')) && ap) acts.push('<button class="btn p" data-act="dfRecv" data-id="' + d.id + '">Réceptionner les pièces</button>');
@@ -391,7 +400,7 @@ function loadXLSX() {
 }
 function dfRows(d) {
   const m = mach(d.m) || {}, site = siteOf(d.m);
-  return d.lignes.map((l) => [d.num, dateOnly(d.t), DFS[d.statut][0], m.code, (m.type || '') + ' ' + (m.marque || '') + ' ' + (m.modele || ''), site ? site.nom : 'Magasin Dakar', nomI(inter(d.dem)), d.urg, l.fam, l.ref || '', l.des, +l.q, l.u || 'u', +l.prix, l.q * l.prix, +(l.recu || 0)]);
+  return d.lignes.map((l) => [d.num, dateOnly(d.t), DFS[d.statut][0], m.code || 'Magasin', m.code ? (m.type || '') + ' ' + (m.marque || '') + ' ' + (m.modele || '') : 'Réapprovisionnement', site ? site.nom : 'Magasin Dakar', nomI(inter(d.dem)), d.urg, l.fam, l.ref || '', l.des, +l.q, l.u || 'u', +l.prix, l.q * l.prix, +(l.recu || 0)]);
 }
 async function dfXls(ids) {
   const list = ids.map(dfOf).filter(Boolean); if (!list.length) return;
@@ -399,10 +408,37 @@ async function dfXls(ids) {
     const X = await loadXLSX(), wb = X.utils.book_new();
     if (list.length === 1) {
       const d = list[0], m = mach(d.m) || {}, site = siteOf(d.m), ins = d.origine.ins ? insOf(d.origine.ins) : null;
-      const aoa = [['Demande de fourniture', d.num], ['Date', dateOnly(d.t)], ['Statut', DFS[d.statut][0]], ['Équipement', m.code + ' · ' + m.type + ' ' + m.marque + ' ' + m.modele], ['N° de série', m.serie], ['Chantier', site ? site.nom : 'Magasin Dakar'], ['Origine', d.origine.type + (ins ? ' · ' + ins.num + ' du ' + dateOnly(ins.t) : '')], ['Demandeur', nomI(inter(d.dem))], ['Urgence', d.urg], ['Motif', d.motif || ''], [],
-        ['Famille', 'Référence', 'Désignation', 'Quantité', 'Unité', 'Prix unitaire estimé (FCFA)', 'Montant estimé (FCFA)'], ...d.lignes.map((l) => [l.fam, l.ref || '', l.des, +l.q, l.u || 'u', +l.prix, l.q * l.prix]), [], ['', '', '', '', '', 'Total estimé', dfTot(d)]];
-      const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 34 }, { wch: 10 }, { wch: 8 }, { wch: 24 }, { wch: 22 }];
-      X.utils.book_append_sheet(wb, ws, d.num); X.writeFile(wb, d.num + '_' + m.code + '.xlsx');
+      const H = (k) => (d.h || []).filter((x) => x.k === k).pop(), who = (e) => e ? nomI(inter(e.who) || {}) : '', when = (e) => e ? dateOnly(e.t) : '';
+      const eq = m.code ? m.code + ' · ' + m.type + ' ' + m.marque + ' ' + (m.modele || '') : 'Aucun · réapprovisionnement du magasin';
+      const v = H('validee'), c = H('commandee'), r = H('recue') || H('partielle');
+      const aoa = [
+        ['COMPAGNIE SAHÉLIENNE D’ENTREPRISES', '', '', '', '', '', '', ''],
+        ['Direction du matériel · Service approvisionnement', '', '', '', '', '', '', ''],
+        ['DEMANDE DE FOURNITURE', '', '', '', '', '', 'N°', d.num],
+        [],
+        ['Date d’émission', dateOnly(d.t), '', '', 'Statut', DFS[d.statut][0], '', ''],
+        ['Équipement', eq, '', '', 'N° de série', m.serie || '', '', ''],
+        ['Chantier', site ? site.nom : 'Magasin Dakar', '', '', 'Compteur', m.cpt ? Math.round(cptLive(m)) + ' h' : '', '', ''],
+        ['Origine', d.origine.type + (ins ? ' · ' + ins.num + ' du ' + dateOnly(ins.t) : ''), '', '', 'Urgence', d.urg, '', ''],
+        ['Demandeur', nomI(inter(d.dem) || {}), '', '', 'Fonction', (inter(d.dem) || {}).fct || '', '', ''],
+        ['Motif', d.motif || '', '', '', '', '', '', ''],
+        [],
+        ['N°', 'Famille', 'Référence', 'Désignation', 'Qté', 'Unité', 'Prix unitaire estimé (FCFA)', 'Montant estimé (FCFA)'],
+        ...d.lignes.map((l, i) => [i + 1, l.fam, l.ref || '', l.des, +l.q, l.u || 'u', +l.prix, l.q * l.prix]),
+        ['', '', '', '', '', '', 'TOTAL ESTIMÉ', dfTot(d)],
+        [],
+        ['VISAS', '', '', '', '', '', '', ''],
+        ['Demandeur', '', 'Validé par (décideur)', '', 'Commande (appro)', '', 'Réception magasin', ''],
+        [nomI(inter(d.dem) || {}), '', who(v), '', who(c), '', who(r), ''],
+        ['Le ' + dateOnly(d.t), '', v ? 'Le ' + when(v) : 'Date :', '', c ? 'Le ' + when(c) + (d.cmd ? ' · ' + d.cmd.bc : '') : 'Date :', '', r ? 'Le ' + when(r) : 'Date :', ''],
+        [d.cmd ? '' : '', '', '', '', d.cmd ? 'Fournisseur : ' + d.cmd.fourn : '', '', '', ''],
+        ['Signature :', '', 'Signature :', '', 'Signature :', '', 'Signature :', '']
+      ];
+      const ws = X.utils.aoa_to_sheet(aoa), n0 = 12, nL = d.lignes.length, M = (r1, c1, r2, c2) => ({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+      ws['!merges'] = [M(0, 0, 0, 7), M(1, 0, 1, 7), M(2, 0, 2, 5), ...[4, 5, 6, 7, 8].flatMap((r) => [M(r, 1, r, 3), M(r, 5, r, 7)]), M(9, 1, 9, 7), M(n0 + nL + 2, 0, n0 + nL + 2, 7), ...[0, 1, 2, 3, 4].flatMap((k) => [0, 2, 4, 6].map((c) => M(n0 + nL + 3 + k, c, n0 + nL + 3 + k, c + 1)))];
+      ws['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 34 }, { wch: 14 }, { wch: 14 }, { wch: 24 }, { wch: 22 }];
+      ws['!rows'] = aoa.map((_, i) => i === aoa.length - 1 ? { hpt: 40 } : {});
+      X.utils.book_append_sheet(wb, ws, d.num.slice(0, 31)); X.writeFile(wb, d.num + '_' + (m.code || 'magasin') + '.xlsx');
     } else {
       const head = ['N° DF', 'Date', 'Statut', 'Équipement', 'Désignation équipement', 'Chantier', 'Demandeur', 'Urgence', 'Famille', 'Référence', 'Pièce', 'Quantité', 'Unité', 'Prix unitaire estimé (FCFA)', 'Montant estimé (FCFA)', 'Quantité reçue'];
       const ws = X.utils.aoa_to_sheet([head, ...list.flatMap(dfRows)]); ws['!cols'] = head.map((h) => ({ wch: Math.max(10, h.length + 2) }));
@@ -419,10 +455,11 @@ function vDemandes() {
   const sel = (k, label, opts) => `<select data-act="dfFilt" data-k="${k}" aria-label="${label}" style="font-size:14px;min-height:36px;padding:0 8px;border-radius:7px;border:1px solid ${f[k] ? 'var(--g)' : 'var(--line)'};background:${f[k] ? 'var(--g2)' : 'var(--bg)'};color:${f[k] ? 'var(--g)' : 'var(--ink)'}"><option value="">${label}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === f[k] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const open = S.DF.filter((d) => DF_OPEN.includes(d.statut)).length;
   return `<div class="top"><div><h1>Demandes de fourniture</h1><span class="mut sm">${S.DF.length} demandes · ${open} en cours de traitement</span></div><div class="row"><button class="btn" data-act="dfXlsAll">Exporter en Excel</button><button class="btn p" data-act="newDF">+ Nouvelle demande</button></div></div>
+  ${toValidate().length ? `<div class="banner row" style="justify-content:space-between;align-items:center;background:var(--g2);border-color:var(--g);color:var(--g)"><span><b>${toValidate().length} demande${toValidate().length > 1 ? 's' : ''} à valider par vous</b> : ${toValidate().map((d) => esc(d.num) + ' (' + fcfa(dfTot(d)) + ')').join(', ')}</span><button class="btn p" data-act="dfSheet" data-id="${toValidate()[0].id}">Ouvrir</button></div>` : ''}
   <div class="row">${sel('st', 'Statut', [...Object.entries(DFS).map(([k, v]) => [k, v[0]]), ['retard', 'Livraison en retard']])}${sel('site', 'Chantier', ['Magasin Dakar', ...S.C.map((c) => c.nom)].map((n) => [n, n]))}${f.st || f.site ? '<button class="btn l" data-act="dfReset">Réinitialiser</button>' : ''}</div>
   <div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Date</th><th>Équipement</th><th>Chantier</th><th>Origine</th><th>Demandeur</th><th class="n">Lignes</th><th class="n">Montant estimé</th><th>Statut</th></tr></thead><tbody>
   ${list.map((d) => { const m = mach(d.m) || {}, s = siteOf(d.m); return `<tr class="click" data-act="dfSheet" data-id="${d.id}"><td style="font-weight:500;white-space:nowrap">${esc(d.num)}${d.urg === 'Urgente' ? ' <span class="dot" style="background:var(--red);margin:0 0 0 4px" title="Urgente"></span>' : ''}</td><td>${dateOnly(d.t)}</td><td style="white-space:nowrap">${esc(m.code || '—')}</td><td class="mut">${esc(s ? s.nom : 'Magasin Dakar')}</td><td>${esc(d.origine.type)}${d.origine.ins ? ' <span class="mut sm">' + esc((insOf(d.origine.ins) || {}).num || '') + '</span>' : ''}</td><td class="mut">${esc(nomI(inter(d.dem)))}</td><td class="n">${d.lignes.length}</td><td class="n">${fcfa(dfTot(d))}</td><td>${dfPill(d)}${dfLate(d) ? ' <span class="pill pr">En retard</span>' : ''}${dfStale(d) ? ' <span class="pill po">À relancer</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="mut">Aucune demande pour ces filtres.</td></tr>'}
-  </tbody></table></div><span class="mut sm">Le fichier Excel d\u2019une demande s\u2019envoie aux appros par e-mail. Les appros valident, la commande est passée, puis les pièces sont réceptionnées au magasin de Dakar jusqu\u2019à la clôture.</span>`;
+  </tbody></table></div><span class="mut sm">Le fichier Excel d\u2019une demande s\u2019envoie aux appros par e-mail. Un décideur la valide (Réglages), les appros passent commande, puis les pièces sont réceptionnées au magasin de Dakar jusqu\u2019à la clôture.</span>`;
 }
 function vInspections() {
   const list = S.INS.slice().sort((a, b) => b.t - a.t);
@@ -878,6 +915,9 @@ function vReglages() {
   <span class="lab">Service approvisionnement (destinataire des demandes de fourniture)</span><div class="grid2"><label class="f">Nom du service<input name="apNom" value="${esc(S.appro.nom)}"></label><label class="f">Adresse e-mail<input name="apMail" type="email" value="${esc(S.appro.email)}" placeholder="appro@entreprise.sn"></label></div>
   <span class="lab">Utilisateurs du service appro · ils reçoivent les demandes et une notification dans l’application</span>
   <div style="display:flex;flex-direction:column;gap:2px">${S.I.map((i) => `<label class="row" style="min-height:44px;font-size:15px;cursor:pointer"><input type="checkbox" name="dest:${i.id}" ${(S.appro.dest || []).includes(i.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--g)"> ${esc(nomI(i))} <span class="mut sm">· ${esc(i.fct)}</span></label>`).join('')}</div>
+  <span class="lab">Décideurs · ils valident les demandes avant que les appros passent commande</span>
+  <div style="display:flex;flex-direction:column;gap:2px">${S.I.map((i) => `<label class="row" style="min-height:44px;font-size:15px;cursor:pointer"><input type="checkbox" name="valid:${i.id}" ${(S.appro.valid || []).includes(i.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--g)"> ${esc(nomI(i))} <span class="mut sm">· ${esc(i.fct)}</span></label>`).join('')}</div>
+  <label class="f">Seuil de validation directe par les appros (FCFA) · en dessous de ce montant, les appros valident eux-mêmes ; 0 = toujours un décideur<input type="number" min="0" step="1000" name="seuil" value="${+S.appro.seuil || 0}"></label>
   <label class="f">Marche moyenne d'une machine (h / jour) · sert à prévoir la date des maintenances<input type="number" name="hJour" value="${S.hJour}"></label>
   <div class="row"><button class="btn p">Enregistrer</button></div></form>
   <div class="card" style="display:flex;flex-direction:column;gap:10px;max-width:640px"><span class="lab">Données de test</span><span class="sm mut">Les données sont enregistrées dans ce navigateur uniquement. Pour nous transmettre vos essais, copiez-les et collez-les dans un e-mail.</span>
@@ -1006,13 +1046,13 @@ document.addEventListener('click', (ev) => {
   else if (a === 'dfSheet') dfSheet(id);
   else if (a === 'dfPrev') { const d = dfOf(id); smallForm('Date de livraison · ' + esc(d.num), 'dfPrev', id, `<label class="f">Nouvelle date de livraison prévue<input name="prevue" type="date" required value="${d.cmd && d.cmd.prevue ? isoDay(d.cmd.prevue) : ''}"></label><label class="f">Motif (facultatif)<input name="motif" placeholder="Ex. retard fournisseur, transport"></label>`); }
   else if (a === 'logout') { S.auth = false; S.prof = ''; ui.login = { who: '', prof: '' }; save(); location.hash = ''; render(); }
-  else if (a === 'dfRelance') { const d = dfOf(id), n = daysSince(sentAt(d)), m = mach(d.m) || {}; destAppro().forEach((i) => notify(i.id, 'Relance : ' + d.num + ' · ' + (m.code || '') + ' attend votre validation depuis ' + n + ' j', d.id)); d.h.push({ k: 'relance', t: Date.now(), who: S.me, txt: 'Relance envoyée aux appros (en attente depuis ' + n + ' j)' }); save(); render(); dfSheet(id); toast('Relance envoyée à ' + destAppro().map(nomI).join(', ')); }
+  else if (a === 'dfRelance') { const d = dfOf(id), n = daysSince(sentAt(d)), m = mach(d.m) || {}; (directAppro(d) ? destAppro() : decideurs()).forEach((i) => notify(i.id, 'Relance : ' + d.num + ' · ' + (m.code || '') + ' attend votre validation depuis ' + n + ' j', d.id)); d.h.push({ k: 'relance', t: Date.now(), who: S.me, txt: 'Relance envoyée aux valideurs (en attente depuis ' + n + ' j)' }); save(); render(); dfSheet(id); toast('Relance envoyée à ' + destAppro().map(nomI).join(', ')); }
   else if (a === 'nOpen') { const n = S.N.find((x) => x.id === id); if (n) { n.lu = true; save(); render(); if (n.df && dfOf(n.df)) dfSheet(n.df); } }
   else if (a === 'nAll') { myNotifs().forEach((n) => { n.lu = true; }); save(); render(); }
   else if (a === 'dfEdit') { draftDF = JSON.parse(JSON.stringify(dfOf(id))); draftDF.fam = (draftDF.lignes[0] || {}).fam || 'Filtration'; dfForm(); }
   else if (a === 'dfDel') { S.DF = S.DF.filter((d) => d.id !== id); S.INS.forEach((x) => { if (x.df === id) x.df = null; }); save(); closeModal(); render(); toast('Brouillon supprimé'); }
   else if (a === 'dfSend') sendDF(dfOf(id));
-  else if (a === 'dfValid') { const d = dfOf(id); d.statut = 'validee'; hist(d, 'validee', 'Validée par le service approvisionnement'); save(); render(); dfSheet(id); toast(d.num + ' validée'); }
+  else if (a === 'dfValid') { const d = dfOf(id); if (!canValid(d)) { toast('Vous n’avez pas le droit de valider cette demande'); return; } d.statut = 'validee'; hist(d, 'validee', 'Validée par ' + nomI(inter(S.me) || {}) + ' (' + (PROFILS[myProf()] || [''])[0] + ')' + (directAppro(d) ? ', sous le seuil de ' + fcfa(S.appro.seuil) : '')); save(); render(); dfSheet(id); toast(d.num + ' validée'); }
   else if (a === 'dfRefuse') smallForm('Refuser ' + esc(dfOf(id).num), 'dfRefuse', id, '<label class="f">Motif du refus<input name="motif" required></label>');
   else if (a === 'dfOrder') smallForm('Passer commande · ' + esc(dfOf(id).num), 'dfOrder', id, `<div class="grid2"><label class="f">Fournisseur<input name="fourn" required></label><label class="f">N° bon de commande<input name="bc" required></label><label class="f">Livraison prévue<input name="prevue" type="date" required></label></div>`);
   else if (a === 'dfRecv') { const d = dfOf(id); smallForm('Réception · ' + esc(d.num), 'dfRecv', id, d.lignes.map((l, i) => `<label class="f">${esc(l.des)} · commandé ${num(l.q)} ${esc(l.u || 'u')}<input type="number" min="0" max="${l.q}" name="r${i}" value="${l.q}"></label>`).join('') + '<span class="mut sm">Indiquez la quantité totale reçue pour chaque pièce. Les pièces du catalogue entrent dans le stock du magasin de Dakar.</span>'); }
@@ -1126,7 +1166,7 @@ document.addEventListener('submit', (ev) => {
     save(); render(); dfSheet(x.id); toast(all ? 'Pièces reçues · la demande peut être clôturée' : 'Réception partielle enregistrée');
   }
   else if (k === 'login') { if (!d.who) return; S.me = d.who; S.prof = d.prof; S.auth = true; ui.login = null; save(); location.hash = ''; render(); toast('Bienvenue ' + nomI(inter(S.me)) + ' · ' + PROFILS[S.prof][0]); }
-  else if (k === 'settings') { Object.keys(S.cats).forEach((c) => { S.cats[c] = +d['cat:' + c] || 0; }); S.hJour = +d.hJour || 8; S.appro = { nom: d.apNom || 'Service approvisionnement', email: (d.apMail || '').trim(), dest: S.I.filter((i) => d['dest:' + i.id]).map((i) => i.id) }; save(); render(); toast('Réglages enregistrés'); }
+  else if (k === 'settings') { Object.keys(S.cats).forEach((c) => { S.cats[c] = +d['cat:' + c] || 0; }); S.hJour = +d.hJour || 8; S.appro = { nom: d.apNom || 'Service approvisionnement', email: (d.apMail || '').trim(), dest: S.I.filter((i) => d['dest:' + i.id]).map((i) => i.id), valid: S.I.filter((i) => d['valid:' + i.id]).map((i) => i.id), seuil: Math.max(0, +d.seuil || 0) }; save(); render(); toast('Réglages enregistrés'); }
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal').classList.contains('open')) closeModal(); });
 setInterval(() => { if (!$('#modal').classList.contains('open')) render(); }, 60000);
