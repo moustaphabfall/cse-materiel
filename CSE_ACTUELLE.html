@@ -173,10 +173,10 @@ const day = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', da
 const PROFILS = {
   directeur: ['Directeur', 'all', 1, 1],
   rmat: ['Responsable matériel', 'all', 0, 1],
-  rchantier: ['Responsable de chantier', 'notifs carte chantiers parc espace suivi inspections demandes equipe couts', 0, 0],
-  conducteur: ['Conducteur de travaux', 'notifs carte chantiers parc espace suivi inspections demandes couts', 0, 0],
-  chef: ['Chef de chantier', 'notifs espace parc inspections suivi demandes', 0, 0],
-  meca: ['Mécanicien', 'notifs parc inspections suivi demandes magasin', 0, 0],
+  rchantier: ['Responsable de chantier', 'notifs carte chantiers parc espace suivi inspections ot demandes equipe couts', 0, 0],
+  conducteur: ['Conducteur de travaux', 'notifs carte chantiers parc espace suivi inspections ot demandes couts', 0, 0],
+  chef: ['Chef de chantier', 'notifs espace parc inspections ot suivi demandes', 0, 0],
+  meca: ['Mécanicien', 'notifs parc inspections ot suivi demandes magasin', 0, 0],
   operateur: ['Opérateur', 'notifs espace', 0, 0],
   appro: ['Approvisionnement', 'notifs demandes suivi magasin', 1, 0]
 };
@@ -245,6 +245,8 @@ function migrate() {
   CATALOGUE.forEach(([ref, des, u, prix, stock, fam]) => { const p = S.P.find((x) => x.ref === ref); if (p) { if (!p.fam) p.fam = fam; } else S.P.push({ id: uid(), ref, des, u, prix, stock, fam }); });
   S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; if (p.marque === undefined) p.marque = MARQ[p.ref] || ''; if (p.min === undefined) p.min = MINS[p.ref] || 0; });
   S.MV = S.MV || [];
+  (S.ints || []).filter((x) => !x.num).sort((a, b) => a.t - b.t).forEach((x) => { x.num = nextNum('OT', S.ints); });
+  (S.ints || []).forEach((x) => { if (!x.defs) x.defs = []; });
   if (!S.mvInit) {
     S.mvInit = 1;
     (S.ints || []).filter((x) => x.statut === 'close').forEach((x) => x.pc.forEach((r) => { if (S.P.some((q) => q.id === r.p)) S.MV.push({ id: uid(), p: r.p, t: x.close || x.t, k: 'sortie', q: r.q, m: x.m, ot: x.id, by: (x.mo[0] || {}).i, note: x.type }); }));
@@ -526,7 +528,7 @@ function insSheet(id) {
   const x = insOf(id); if (!x) return; const m = mach(x.m) || {}, d = x.df ? dfOf(x.df) : null;
   openModal(`${hd(esc(x.num) + ' · ' + esc(m.code || ''))}
   <div class="row"><span class="pill ${x.etat === 'hs' ? 'pr' : x.etat === 'surveiller' ? 'po' : 'pg'}">${ETAT_INS[x.etat]}</span>${x.immob ? '<span class="pill pr">Machine immobilisée</span>' : ''}<span class="mut sm">${dt(x.t)} · ${esc(nomI(inter(x.insp)))} · compteur ${hh(x.cpt)}</span></div>
-  <span class="lab">Anomalies</span>${x.anomalies.map((a) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(a.d)}</span><span class="pill ${a.g === 'Critique' ? 'pr' : a.g === 'Majeure' ? 'po' : 'pn'}">${esc(a.g)}</span></div>`).join('') || '<span class="mut sm">Aucune.</span>'}
+  <span class="lab">Anomalies</span>${x.anomalies.map((a) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(a.d)}${a.ot && otOf(a.ot) ? ` <button class="btn l" data-act="otSheet" data-id="${a.ot}" style="min-height:28px">Réglé par ${esc(otOf(a.ot).num)} le ${dateOnly(a.regle)}</button>` : ''}</span><span class="pill ${a.ot ? 'pg' : a.g === 'Critique' ? 'pr' : a.g === 'Majeure' ? 'po' : 'pn'}">${a.ot ? 'Réglé' : esc(a.g)}</span></div>`).join('') || '<span class="mut sm">Aucune.</span>'}
   <span class="lab">Pièces à commander</span>${x.lignes.map((l) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${esc(l.des)} <span class="mut sm">${esc(l.fam)}</span></span><span>${num(l.q)} ${esc(l.u || 'u')}</span></div>`).join('') || '<span class="mut sm">Aucune.</span>'}
   ${d ? `<span class="lab">Demande de fourniture liée</span><button class="mc" data-act="dfSheet" data-id="${d.id}"><span class="row" style="justify-content:space-between"><b>${esc(d.num)}</b>${dfPill(d)}</span>${tracker(d)}</button>` : `<div class="row" style="justify-content:flex-end"><button class="btn p" data-act="insToDF" data-id="${x.id}">Créer la demande de fourniture</button></div>`}`);
 }
@@ -661,6 +663,7 @@ function machineCosts(m, [from, to]) {
 
 /* ---------- navigation ---------- */
 const ICON = {
+  ot: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
   suivi: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   inspections: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="m9 13 2 2 4-4"/>',
   demandes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>',
@@ -674,7 +677,7 @@ const ICON = {
   notifs: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   reglages: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
 };
-const ROUTES = [['notifs', 'Notifications'], ['carte', 'Carte'], ['chantiers', 'Chantiers'], ['parc', 'Parc machines'], ['espace', 'Mon espace chantier'], ['suivi', 'Suivi des dépannages'], ['inspections', 'Inspections'], ['demandes', 'Demandes de fourniture'], ['magasin', 'Magasin Dakar'], ['equipe', 'Intervenants'], ['couts', 'Coûts'], ['reglages', 'Réglages']];
+const ROUTES = [['notifs', 'Notifications'], ['carte', 'Carte'], ['chantiers', 'Chantiers'], ['parc', 'Parc machines'], ['espace', 'Mon espace chantier'], ['suivi', 'Suivi des dépannages'], ['inspections', 'Inspections'], ['ot', 'Ordres de travail'], ['demandes', 'Demandes de fourniture'], ['magasin', 'Magasin Dakar'], ['equipe', 'Intervenants'], ['couts', 'Coûts'], ['reglages', 'Réglages']];
 const svgI = (k) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 let ui = { region: null, dept: null, commune: null, filt: { type: '', marque: '', aff: '' }, per: '30', sel: null, open: {} };
 function route() { return (location.hash || '#carte').slice(1); }
@@ -685,7 +688,7 @@ function render() {
   if (!canGo(base)) { const f = ROUTES.find(([k]) => k !== 'notifs' && canGo(k)) || ROUTES[0]; location.replace('#' + f[0]); return; }
   const nb = unread(), me = inter(S.me) || {};
   $('#nav').innerHTML = `<div class="who"><b style="font-size:14px">${esc(nomI(me))}</b><span class="mut sm">${esc(PROFILS[myProf()][0])}</span><button class="btn l" data-act="logout" style="align-self:flex-start;min-height:34px;padding:0">Se déconnecter</button></div>` + ROUTES.filter(([k]) => canGo(k)).map(([k, l]) => `<a href="#${k}" class="${base === k || (base === 'chantier' && k === 'chantiers') ? 'on' : ''}">${svgI(k)}<span>${l}</span>${k === 'notifs' && nb ? `<span class="nb" aria-label="${nb} non lues">${nb}</span>` : ''}</a>`).join('');
-  const v = { notifs: vNotifs, suivi: vSuivi, inspections: vInspections, demandes: vDemandes, carte: vCarte, chantiers: vChantiers, chantier: vChantier, parc: vParc, espace: vEspace, magasin: vMagasin, equipe: vEquipe, couts: vCouts, reglages: vReglages }[base] || vCarte;
+  const v = { notifs: vNotifs, suivi: vSuivi, inspections: vInspections, demandes: vDemandes, carte: vCarte, chantiers: vChantiers, chantier: vChantier, parc: vParc, espace: vEspace, magasin: vMagasin, ot: vOT, equipe: vEquipe, couts: vCouts, reglages: vReglages }[base] || vCarte;
   $('#view').innerHTML = v(r);
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -836,12 +839,14 @@ function intForm() {
   const site = siteOf(x.m), team = site ? site.inter.map(inter).filter(Boolean) : S.I;
   const opt = (arr, v, f) => arr.map((a) => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${esc(f(a))}</option>`).join('');
   const del = (k, i) => `<button type="button" class="x del" data-act="delLine" data-k="${k}" data-i="${i}" aria-label="Supprimer la ligne">×</button>`;
-  openModal(`${hd('Intervention · ' + esc(m.code))}<form data-form="int" style="display:flex;flex-direction:column;gap:12px">
+  const dl = defsOf(x.m, x);
+  openModal(`${hd(esc(x.num || 'OT') + ' · ' + esc(m.code))}<form data-form="int" style="display:flex;flex-direction:column;gap:12px">
   <div class="grid2"><label class="f">Type<select data-bind="type">${['Réparation', 'Entretien préventif', 'Dépannage sur site'].map((t) => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="f">Description<input data-bind="desc" value="${esc(x.desc)}" placeholder="Ex. remplacement flexible"></label></div>
+  ${dl.length ? `<div class="card lines"><span class="lab">Défauts réglés par cet OT</span>${dl.map((d) => `<label class="row" style="min-height:40px;cursor:pointer"><input type="checkbox" data-def="${d.key}" ${(x.defs || []).includes(d.key) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--g)"> ${esc(d.a.d)} <span class="pill ${d.a.g === 'Critique' ? 'pr' : d.a.g === 'Majeure' ? 'po' : 'pn'}">${esc(d.a.g)}</span><span class="mut sm">${esc(d.ins.num)} du ${dateOnly(d.ins.t)}</span></label>`).join('')}<span class="mut sm">À la clôture, ces défauts passent à « Réglé par ${esc(x.num || 'cet OT')} ».</span></div>` : ''}
   <div class="card lines"><span class="lab">Main-d’œuvre</span>${x.mo.map((r, i) => `<div class="ln"><label class="f">Intervenant<select data-line="mo" data-i="${i}" data-f="i">${opt(team, r.i, (a) => nomI(a) + ' · ' + a.cat)}</select></label><label class="f">Heures<input type="number" step="0.5" min="0" data-line="mo" data-i="${i}" data-f="h" value="${r.h}"></label>${del('mo', i)}</div>`).join('')}<button type="button" class="btn l" data-act="addLine" data-k="mo" style="align-self:flex-start">+ Ajouter un intervenant</button><span class="mut sm">Sous-total : ${fcfa(costMO(x))}</span></div>
   <div class="card lines"><span class="lab">Sorties magasin Dakar</span>${x.pc.map((r, i) => `<div class="ln"><label class="f">Pièce<select data-line="pc" data-i="${i}" data-f="p">${pOpts(m, r.p)}</select></label><label class="f">Quantité<input type="number" step="1" min="0" data-line="pc" data-i="${i}" data-f="q" value="${r.q}"></label>${del('pc', i)}</div>`).join('')}<span class="row"><button type="button" class="btn l" data-act="addLine" data-k="pc">+ Ajouter une pièce</button><button type="button" class="btn l" data-act="newDF" data-id="${x.m}">Pièce manquante : demande de fourniture</button></span><span class="mut sm">Sous-total : ${fcfa(costPC(x))}</span></div>
   <div class="card lines"><span class="lab">Achats directs sur facture (hors magasin)</span>${x.ach.map((r, i) => `<div class="ln a"><label class="f">Fournisseur<input data-line="ach" data-i="${i}" data-f="f" value="${esc(r.f)}"></label><label class="f">N° facture<input data-line="ach" data-i="${i}" data-f="n" value="${esc(r.n)}"></label><label class="f">Montant (FCFA)<input type="number" min="0" data-line="ach" data-i="${i}" data-f="mt" value="${esc(r.mt)}"></label>${del('ach', i)}</div>`).join('')}<button type="button" class="btn l" data-act="addLine" data-k="ach" style="align-self:flex-start">+ Ajouter une facture</button><span class="mut sm">Sous-total : ${fcfa(costACH(x))}</span></div>
-  <div class="row" style="justify-content:space-between"><b style="font-size:17px">Total : ${fcfa(costInt(x))}</b><span class="row"><button type="button" class="btn" data-act="saveInt">Enregistrer (en cours)</button><button class="btn p">Clôturer l'intervention</button></span></div></form>`);
+  <div class="row" style="justify-content:space-between"><b style="font-size:17px">Total : ${fcfa(costInt(x))}</b><span class="row"><button type="button" class="btn" data-act="saveInt">Enregistrer (en cours)</button><button class="btn p">Clôturer l'OT</button></span></div></form>`);
 }
 function planForm(id) {
   const m = mach(id);
@@ -850,6 +855,49 @@ function planForm(id) {
   <div class="grid2"><label class="f">Déclencher à (compteur, h)<input name="seuil" type="number" required value="${Math.ceil((cptLive(m) + 250) / 50) * 50}"></label><label class="f">Puis tous les (h)<input name="per" type="number" value="250"></label></div>
   <div class="card sm" style="display:flex;flex-direction:column;gap:4px"><span>Compteur actuel : <b>${hh(cptLive(m))}</b></span><span>Marche moyenne retenue : <b>${S.hJour} h / jour</b> (modifiable dans Réglages)</span><span class="mut">La veille, la machine et sa pastille passent au rouge. Le jour J, on ouvre l'intervention depuis la machine.</span></div>
   <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn p">Enregistrer le planning</button></div></form>`);
+}
+
+/* ---------- vue : ordres de travail ---------- */
+function otList() {
+  const f = ui.otF = ui.otF || { st: '', site: '', q: '' }, q = norm(f.q || '');
+  return S.ints.filter((x) => (!f.st || x.statut === f.st) && (!f.site || ((siteOf(x.m) || {}).id || '') === f.site) && (!q || norm([x.num, (mach(x.m) || {}).code, x.desc, x.type, ...x.mo.map((r) => nomI(inter(r.i) || {}))].join(' ')).includes(q))).sort((a, b) => (a.statut === 'open' ? 0 : 1) - (b.statut === 'open' ? 0 : 1) || b.t - a.t);
+}
+function otRows() {
+  const l = otList();
+  if (!l.length) return '<tr><td colspan="10" class="mut">Aucun ordre de travail.</td></tr>';
+  return l.map((x) => { const m = mach(x.m) || {}, c = siteOf(x.m), nd = S.INS.reduce((s, i) => s + i.anomalies.filter((a) => a.ot === x.id).length, 0); return `<tr class="click" data-act="otSheet" data-id="${x.id}"><td style="font-weight:600;white-space:nowrap">${esc(x.num)}</td><td class="mut" style="white-space:nowrap">${dateOnly(x.t)}</td><td style="white-space:nowrap">${esc(m.code || '')}</td><td>${esc(c ? c.nom : 'Magasin Dakar')}</td><td>${esc(x.type)}${x.desc ? ` <span class="mut sm">· ${esc(x.desc)}</span>` : ''}</td><td class="mut">${esc(x.mo.map((r) => nomI(inter(r.i) || {})).filter(Boolean).join(', '))}</td><td class="n">${fcfa(costMO(x))}</td><td class="n">${fcfa(costPC(x))}</td><td class="n">${fcfa(costACH(x))}</td><td class="n" style="font-weight:600">${fcfa(costInt(x))}</td><td>${x.statut === 'open' ? '<span class="pill pr">En cours</span>' : '<span class="pill pg">Clôturé ' + dateOnly(x.close) + '</span>'}${nd ? ` <span class="mut sm">${nd} défaut${nd > 1 ? 's' : ''} réglé${nd > 1 ? 's' : ''}</span>` : ''}</td></tr>`; }).join('');
+}
+function vOT() {
+  const f = ui.otF = ui.otF || { st: '', site: '', q: '' }, open = S.ints.filter((x) => x.statut === 'open'), d30 = S.ints.filter((x) => x.statut === 'close' && x.close > Date.now() - 30 * D);
+  const sel = (k, label, opts) => `<select data-act="otFilt" data-k="${k}" aria-label="${label}" style="font-size:14px;min-height:36px;padding:0 8px;border-radius:7px;border:1px solid ${f[k] ? 'var(--g)' : 'var(--line)'};background:${f[k] ? 'var(--g2)' : 'var(--bg)'};color:${f[k] ? 'var(--g)' : 'var(--ink)'}"><option value="">${label}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === f[k] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  return `<div class="top"><div><h1>Ordres de travail</h1><span class="mut sm">${S.ints.length} OT · ${open.length} en cours · ${d30.length} clôturés sur 30 jours pour ${fcfa(d30.reduce((s, x) => s + costInt(x), 0))}</span></div><div class="row"><button class="btn" data-act="otXls">Exporter en Excel</button><button class="btn p" data-act="otNew">+ Nouvel OT</button></div></div>
+  <div class="row" style="flex-wrap:wrap">${sel('st', 'Statut', [['open', 'En cours'], ['close', 'Clôturés']])}${sel('site', 'Chantier', S.C.map((c) => [c.id, c.nom]))}<div class="srch" style="flex:1;min-width:220px"><label class="sr-only" for="oq">Rechercher un OT</label><input id="oq" type="search" value="${esc(f.q || '')}" placeholder="N° d’OT, engin, intervenant…" autocomplete="off" style="min-height:40px"></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Ouvert le</th><th>Engin</th><th>Chantier</th><th>Travaux</th><th>Intervenants</th><th class="n">Main-d’œuvre</th><th class="n">Sorties magasin</th><th class="n">Factures directes</th><th class="n">Total</th><th>Statut</th></tr></thead><tbody id="otb">${otRows()}</tbody></table></div>
+  <span class="mut sm">Numérotation provisoire OT-année-numéro, en attendant le format de la CSE. Un OT clôturé sort ses pièces du stock et règle les défauts d’inspection cochés.</span>`;
+}
+function otSheet(id) {
+  const x = otOf(id); if (!x) return; const m = mach(x.m) || {}, c = siteOf(x.m);
+  const defs = S.INS.flatMap((i) => i.anomalies.filter((a) => a.ot === x.id).map((a) => ({ i, a })));
+  const rows = (l) => l.map(([a, b]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line2);padding:6px 0"><span>${a}</span><span>${b}</span></div>`).join('') || '<span class="mut sm">Aucune ligne.</span>';
+  openModal(`${hd(esc(x.num) + ' · ' + esc(m.code || ''))}
+  <div class="row">${x.statut === 'open' ? '<span class="pill pr">En cours</span>' : '<span class="pill pg">Clôturé le ' + dateOnly(x.close) + '</span>'}<span class="mut sm">Ouvert le ${dateOnly(x.t)} · ${esc(c ? c.nom : 'Magasin Dakar')}</span></div>
+  <div class="grid2" style="gap:0 16px;border-top:1px solid var(--line2)">${[['Engin', (m.code || '') + ' · ' + (m.type || '') + ' ' + (m.marque || '')], ['Type de travaux', x.type], ['Description', x.desc || '—'], ['Coût total', fcfa(costInt(x))]].map(([k, v]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><span class="lab">${k}</span><div>${esc(v)}</div></div>`).join('')}</div>
+  ${defs.length ? `<span class="lab">Défauts réglés</span>${rows(defs.map(({ i, a }) => [esc(a.d) + ` <span class="mut sm">· ${esc(i.num)}</span>`, '<span class="pill pg">Réglé</span>']))}` : ''}
+  <span class="lab">Main-d’œuvre · ${fcfa(costMO(x))}</span>${rows(x.mo.map((r) => { const i = inter(r.i) || {}; return [esc(nomI(i)) + ` <span class="mut sm">${esc(i.cat || '')}</span>`, hh(r.h) + ' · ' + fcfa(r.h * (S.cats[i.cat] || 0))]; }))}
+  <span class="lab">Sorties magasin · ${fcfa(costPC(x))}</span>${rows(x.pc.map((r) => { const p = piece(r.p) || {}; return [esc(p.des || '—'), num(r.q) + ' ' + esc(p.u || '') + ' · ' + fcfa(r.q * r.prix)]; }))}
+  <span class="lab">Factures directes · ${fcfa(costACH(x))}</span>${rows(x.ach.map((r) => [esc(r.f || '—') + (r.n ? ` <span class="mut sm">facture ${esc(r.n)}</span>` : ''), fcfa(+r.mt || 0)]))}
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="fiche" data-id="${x.m}">Fiche de l’engin</button>${x.statut === 'open' ? `<button class="btn p" data-act="editInt" data-id="${x.id}">Compléter ou clôturer</button>` : ''}</div>`);
+}
+async function otXls() {
+  try {
+    const X = await loadXLSX(), wb = X.utils.book_new(), head = ['N° OT', 'Ouvert le', 'Clôturé le', 'Statut', 'Engin', 'Chantier', 'Type', 'Description', 'Intervenants', 'Heures', 'Main-d’œuvre (FCFA)', 'Sorties magasin (FCFA)', 'Factures directes (FCFA)', 'Total (FCFA)'];
+    const rows = otList().map((x) => { const m = mach(x.m) || {}, c = siteOf(x.m); return [x.num, dateOnly(x.t), x.close ? dateOnly(x.close) : '', x.statut === 'open' ? 'En cours' : 'Clôturé', m.code || '', c ? c.nom : 'Magasin Dakar', x.type, x.desc || '', x.mo.map((r) => nomI(inter(r.i) || {})).join(', '), x.mo.reduce((s, r) => s + +r.h, 0), costMO(x), costPC(x), costACH(x), costInt(x)]; });
+    const ws = X.utils.aoa_to_sheet([head, ...rows]); ws['!cols'] = head.map((h) => ({ wch: Math.max(11, h.length + 2) }));
+    X.utils.book_append_sheet(wb, ws, 'OT'); X.writeFile(wb, 'Ordres_de_travail_' + isoDay(Date.now()) + '.xlsx'); toast('Fichier Excel téléchargé');
+  } catch (e) { toast('Téléchargement Excel impossible ici (connexion ou navigateur)'); }
+}
+function otNewForm() {
+  openModal(`${hd('Nouvel ordre de travail')}<form data-form="otNew" style="display:flex;flex-direction:column;gap:12px"><label class="f">Engin<select name="m" required><option value="">Choisir l’engin</option>${S.M.map((m) => { const c = siteOf(m.id); return `<option value="${m.id}">${esc(m.code)} · ${esc(m.type)}${c ? ' · ' + esc(c.nom) : ''}</option>`; }).join('')}</select></label><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn p">Continuer</button></div></form>`);
 }
 
 /* ---------- vues : magasin, équipe, réglages ---------- */
@@ -987,8 +1035,11 @@ function setState(id, v) {
   if (e && e.e === 'marche') m.cpt += (now - e.t) / H;
   S.L.push({ id: uid(), m: id, e: v, t: now }); save();
 }
+const defsOf = (mid, x) => S.INS.filter((i) => i.m === mid).sort((a, b) => b.t - a.t).flatMap((i) => i.anomalies.map((a, k) => ({ key: i.id + ':' + k, ins: i, a }))).filter((d) => !d.a.ot || (x && d.a.ot === x.id));
+const otOf = (id) => S.ints.find((x) => x.id === id);
 function closeInt(x) {
   x.statut = 'close'; x.close = Date.now();
+  (x.defs || []).forEach((key) => { const [iid, k] = key.split(':'), i = S.INS.find((y) => y.id === iid), a = i && i.anomalies[+k]; if (a) { a.ot = x.id; a.regle = x.close; } });
   x.pc.forEach((r) => { const p = piece(r.p); if (p) mvAdd(p, 'sortie', r.q, { m: x.m, ot: x.id, note: x.type }); });
   if (x.plan) { const p = S.plans.find((q) => q.id === x.plan); if (p) { if (p.per) p.seuil = Math.max(p.seuil, Math.round(cptLive(mach(x.m)))) + +p.per; else S.plans = S.plans.filter((q) => q !== p); } }
 }
@@ -1016,13 +1067,13 @@ document.addEventListener('click', (ev) => {
   else if (a === 'newInt' || a === 'doPlan') {
     const p = a === 'doPlan' ? S.plans.find((q) => q.id === id) : null, mid = p ? p.m : id;
     const site = siteOf(mid), me = site && site.inter.includes(S.me) ? S.me : (site && site.inter[0]) || S.I[0].id;
-    draft = { id: uid(), m: mid, type: p ? 'Entretien préventif' : 'Réparation', desc: p ? p.op + ' à ' + p.seuil + ' h' : '', statut: 'open', t: Date.now(), mo: [{ i: me, h: 1 }], pc: [], ach: [], plan: p ? p.id : null };
+    draft = { id: uid(), m: mid, type: p ? 'Entretien préventif' : 'Réparation', desc: p ? p.op + ' à ' + p.seuil + ' h' : '', statut: 'open', t: Date.now(), mo: [{ i: me, h: 1 }], pc: [], ach: [], plan: p ? p.id : null, defs: [], num: nextNum('OT', S.ints) };
     intForm();
   }
   else if (a === 'editInt') { draft = JSON.parse(JSON.stringify(S.ints.find((x) => x.id === id))); intForm(); }
   else if (a === 'addLine') { const k = el.dataset.k, st = siteOf(draft.m); draft[k].push(k === 'mo' ? { i: (st && st.inter[0]) || S.I[0].id, h: 1 } : k === 'pc' ? { p: S.P[0].id, q: 1, prix: S.P[0].prix } : { f: '', n: '', mt: '' }); intForm(); }
   else if (a === 'delLine') { draft[el.dataset.k].splice(+el.dataset.i, 1); intForm(); }
-  else if (a === 'saveInt') { storeDraft(); save(); closeModal(); render(); toast('Intervention enregistrée, encore ouverte'); }
+  else if (a === 'saveInt') { storeDraft(); save(); closeModal(); render(); toast((draft.num || 'OT') + ' enregistré, encore ouvert'); }
   else if (a === 'newPlan') planForm(id);
   else if (a === 'costM') costM(id);
   else if (a === 'newDF') newDF(id || null);
@@ -1074,6 +1125,9 @@ document.addEventListener('click', (ev) => {
   else if (a === 'addField') openModal(`${hd('Ajouter un champ')}<form data-form="field" style="display:flex;flex-direction:column;gap:12px"><label class="f">Nom du champ<input name="k" required placeholder="Ex. Maître d’ouvrage"></label><label class="f">Valeur<input name="v"></label><div class="row" style="justify-content:flex-end"><button class="btn p">Ajouter</button></div></form>`);
   else if (a === 'piece') { ui.pieceFor = null; openPiece(id); }
   else if (a === 'pieceSheet') pieceSheet(id);
+  else if (a === 'otSheet') otSheet(id);
+  else if (a === 'otNew') otNewForm();
+  else if (a === 'otXls') otXls();
   else if (a === 'mvNew') mvForm(id);
   else if (a === 'mvK') { const sel = document.querySelector('form[data-form="mv"] select[name="p"]'); mvForm(sel ? sel.value : id, el.dataset.v); }
   else if (a === 'magTab') { ui.mag.tab = el.dataset.v; render(); }
@@ -1098,6 +1152,7 @@ document.addEventListener('change', (ev) => {
     if (k === 'mach' && el.checked && !etat(v)) S.L.push({ id: uid(), m: v, e: 'arret', t: Date.now() });
     ui.open[a] = true; save(); render();
   }
+  else if (a === 'otFilt') { ui.otF[el.dataset.k] = el.value; render(); }
   else if (a === 'dfFilt') { (ui.dfF = ui.dfF || {})[el.dataset.k] = el.value; render(); }
   else if (el.dataset.db) {
     const ctx = el.dataset.ctx, Dr = ctx === 'ins' ? draftINS : draftDF; let k = el.dataset.db;
@@ -1111,6 +1166,7 @@ document.addEventListener('change', (ev) => {
     if (k === 'm' || k === 'etat') ctx === 'ins' ? insForm() : dfForm();
   }
   else if (el.dataset.pl) { const Dr = el.dataset.ctx === 'ins' ? draftINS : draftDF, l = Dr.lignes[+el.dataset.i], f = el.dataset.pl; l[f] = f === 'des' ? el.value : Math.max(0, +el.value || 0); if (f !== 'des') el.dataset.ctx === 'ins' ? insForm() : dfForm(); }
+  else if (el.dataset.def && draft) { const k = el.dataset.def; draft.defs = (draft.defs || []).filter((y) => y !== k); if (el.checked) draft.defs.push(k); }
   else if (el.dataset.ano) { draftINS.anomalies[+el.dataset.i][el.dataset.ano] = el.value; }
   else if (el.dataset.bind && draft) { draft[el.dataset.bind] = el.value; }
   else if (el.dataset.line && draft) {
@@ -1121,7 +1177,7 @@ document.addEventListener('change', (ev) => {
   }
 });
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.matches && d.matches('details.ms')) ui.open[d.dataset.key] = d.open; }, true);
-document.addEventListener('input', (ev) => { if (ev.target.id === 'q') { ui.q = ev.target.value; $('#qres').innerHTML = qResults(ui.q); } else if (ev.target.id === 'mq') { ui.mag.q = ev.target.value; $('#magb').innerHTML = magRows(); } });
+document.addEventListener('input', (ev) => { if (ev.target.id === 'q') { ui.q = ev.target.value; $('#qres').innerHTML = qResults(ui.q); } else if (ev.target.id === 'oq') { ui.otF.q = ev.target.value; $('#otb').innerHTML = otRows(); } else if (ev.target.id === 'mq') { ui.mag.q = ev.target.value; $('#magb').innerHTML = magRows(); } });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   const f = ev.target, k = f.dataset.form, d = Object.fromEntries(new FormData(f));
@@ -1141,9 +1197,10 @@ document.addEventListener('submit', (ev) => {
   else if (k === 'int') {
     const short = draft.pc.find((r) => (piece(r.p) || {}).stock < r.q);
     if (short) { toast('Stock insuffisant : ' + piece(short.p).des); return; }
-    closeInt(draft); storeDraft(); setState(draft.m, 'marche'); save(); closeModal(); render(); toast('Intervention clôturée · ' + fcfa(costInt(draft)));
+    closeInt(draft); storeDraft(); setState(draft.m, 'marche'); save(); closeModal(); render(); toast((draft.num || 'OT') + ' clôturé · ' + fcfa(costInt(draft)));
   }
   else if (k === 'plan') { S.plans.push({ id: uid(), m: f.dataset.id, op: d.op, seuil: +d.seuil, per: +d.per || 0 }); save(); const mid = f.dataset.id; sheetM(mid); render(); toast('Maintenance planifiée'); }
+  else if (k === 'otNew') { if (!d.m) { toast('Choisissez l’engin'); return; } const b = document.createElement('button'); b.dataset.act = 'newInt'; b.dataset.id = d.m; document.body.appendChild(b); b.click(); b.remove(); }
   else if (k === 'mv') {
     const p = piece(d.p), q = Math.max(0, Math.round(+d.q || 0));
     if (!p || !q) { toast('Indiquez une quantité'); return; }
