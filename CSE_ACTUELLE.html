@@ -268,7 +268,7 @@ function tracker(d) {
   const by = (k) => { const e = (d.h || []).filter((x) => x.k === k).pop(); const i = e && inter(e.who); return i ? i.prenom + ' ' + i.nom.charAt(0) + '.' : ''; };
   const steps = [];
   if (ins) steps.push(['Inspection', ins.t, (inter(ins.insp) || {}).prenom || '']);
-  steps.push(['DF émise', when('emise') || d.t, by('emise')], ['Envoyée aux appros', when('envoyee'), by('envoyee')], ['Validée par un décideur', when('validee'), by('validee')], ['Commandée', when('commandee'), by('commandee')], ['Pièces reçues', when('recue') || null, by('recue')], ['Clôturée', when('cloturee'), by('cloturee')]);
+  steps.push(['DF émise', when('emise') || d.t, by('emise')], ['Envoyée aux appros', when('envoyee'), by('envoyee')], ['Validée', when('validee'), by('validee')], ['Commandée', when('commandee'), by('commandee')], ['Pièces reçues', when('recue') || null, by('recue')], ['Clôturée', when('cloturee'), by('cloturee')]);
   if (d.statut === 'partielle') steps[steps.length - 2][1] = null;
   const part = d.statut === 'partielle' ? when('partielle') : null;
   if (d.statut === 'refusee') return `<div class="banner">Demande refusée le ${dateOnly(when('refusee') || Date.now())}${d.refus ? ' : ' + esc(d.refus) : ''}.</div>`;
