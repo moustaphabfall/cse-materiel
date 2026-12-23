@@ -195,6 +195,9 @@ const CATALOGUE = [
   ['BT-60', 'Batterie 12 V 180 Ah', 'u', 145000, 2, 'Électricité'], ['PN-80', 'Pneu 17.5R25', 'u', 1250000, 2, 'Pneumatiques'],
   ['DG-70', 'Dent de godet', 'u', 38000, 10, 'Outils d\u2019attaque'], ['LN-71', 'Couteau de lame de niveleuse', 'u', 210000, 2, 'Outils d\u2019attaque']
 ];
+const MARQ = { 'FH-01': 'Fleetguard', 'FY-02': 'Donaldson', 'FA-03': 'Donaldson', 'FG-04': 'Fleetguard', 'HM-10': 'Total', 'HY-11': 'Total', 'HT-12': 'Total', 'GR-20': 'Total', 'JV-30': 'Hallite', 'FL-31': 'Manuli', 'CR-40': 'Gates', 'PF-50': 'Bosch', 'BT-60': 'Varta', 'PN-80': 'Michelin', 'DG-70': 'ESCO', 'LN-71': 'Caterpillar' };
+const MINS = { 'FH-01': 10, 'FY-02': 5, 'FA-03': 25, 'FG-04': 10, 'HM-10': 200, 'HY-11': 150, 'HT-12': 50, 'GR-20': 30, 'JV-30': 2, 'FL-31': 3, 'CR-40': 3, 'PF-50': 4, 'BT-60': 2, 'PN-80': 2, 'DG-70': 8, 'LN-71': 1 };
+const MVK = { entree: ['Entrée', 'pg'], sortie: ['Sortie', 'pb'], ajust: ['Inventaire', 'pn'] };
 const DFS = { brouillon: ['Brouillon', 'pn'], envoyee: ['Envoyée aux appros', 'po'], validee: ['Validée', 'pg'], commandee: ['Commandée', 'pb'], partielle: ['Réception partielle', 'po'], recue: ['Pièces reçues', 'pg'], cloturee: ['Clôturée', 'pn'], refusee: ['Refusée', 'pr'] };
 const DF_OPEN = ['envoyee', 'validee', 'commandee', 'partielle', 'recue'];
 const ETAT_INS = { bon: 'Bon état', surveiller: 'À surveiller', hs: 'Hors service' };
@@ -219,7 +222,7 @@ function hist(d, k, txt) { d.h = d.h || []; d.h.push({ k, t: Date.now(), who: S.
 const destAppro = () => (S.appro.dest || []).map(inter).filter(Boolean);
 function notify(to, txt, df) { if (!to || to === S.me) return; S.N.push({ id: uid(), to, t: Date.now(), txt, df, lu: false, de: S.me }); }
 function notifyDF(d, k) {
-  const m = mach(d.m) || {}, w = nomI(inter(S.me) || {}), x = d.num + ' · ' + (m.code || '');
+  const m = mach(d.m) || {}, w = nomI(inter(S.me) || {}), x = d.num + ' · ' + (m.code || 'magasin');
   if (k === 'envoyee') destAppro().forEach((i) => notify(i.id, 'Nouvelle demande de fourniture à traiter : ' + x + (d.urg === 'Urgente' ? ' (urgente)' : '') + ', envoyée par ' + w, d.id));
   const lab = { validee: 'validée', refusee: 'refusée', commandee: 'commandée', partielle: 'reçue en partie', recue: 'reçue au magasin', cloturee: 'clôturée' }[k];
   if (lab) notify(d.dem, 'Votre demande ' + x + ' a été ' + lab + ' par ' + w, d.id);
@@ -233,7 +236,22 @@ function migrate() {
   if (S.auth === undefined) S.auth = false;
   if (!S.appro.dest) S.appro.dest = S.I.filter((i) => /appro|magasin/i.test(i.fct)).map((i) => i.id);
   CATALOGUE.forEach(([ref, des, u, prix, stock, fam]) => { const p = S.P.find((x) => x.ref === ref); if (p) { if (!p.fam) p.fam = fam; } else S.P.push({ id: uid(), ref, des, u, prix, stock, fam }); });
-  S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; });
+  S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; if (p.marque === undefined) p.marque = MARQ[p.ref] || ''; if (p.min === undefined) p.min = MINS[p.ref] || 0; });
+  S.MV = S.MV || [];
+  if (!S.mvInit) {
+    S.mvInit = 1;
+    (S.ints || []).filter((x) => x.statut === 'close').forEach((x) => x.pc.forEach((r) => { if (S.P.some((q) => q.id === r.p)) S.MV.push({ id: uid(), p: r.p, t: x.close || x.t, k: 'sortie', q: r.q, m: x.m, ot: x.id, by: (x.mo[0] || {}).i, note: x.type }); }));
+    S.DF.forEach((d) => d.lignes.forEach((l) => { if (l.p && +l.recu > 0) { const e = (d.h || []).filter((h) => h.k === 'recue' || h.k === 'partielle').pop(); S.MV.push({ id: uid(), p: l.p, t: e ? e.t : d.t, k: 'entree', q: +l.recu, df: d.id, by: e ? e.who : d.dem, note: 'Réception ' + d.num }); } }));
+  }
+}
+/* --- magasin : mouvements de stock et stock minimum --- */
+const lowStock = () => S.P.filter((p) => +p.min > 0 && p.stock < +p.min);
+function mvAdd(p, k, q, o) {
+  const before = p.stock;
+  p.stock = k === 'ajust' ? Math.max(0, q) : Math.max(0, p.stock + (k === 'entree' ? q : -q));
+  const dq = k === 'ajust' ? p.stock - before : q;
+  if (dq) S.MV.push({ id: uid(), p: p.id, t: Date.now(), k, q: dq, by: S.me, ...(o || {}) });
+  if (+p.min > 0 && before >= +p.min && p.stock < +p.min) destAppro().forEach((i) => notify(i.id, p.des + ' (' + p.ref + ') sous le stock minimum : ' + num(p.stock) + ' ' + p.u + ' pour ' + num(p.min) + ' minimum', null));
 }
 
 /* --- suivi en étapes d'une DF --- */
@@ -273,15 +291,15 @@ function picker(ctx, Dr) {
 /* --- formulaire de DF --- */
 let draftDF = null, draftINS = null;
 function newDF(mid, origine, lignes, motif) {
-  const m = mid ? mach(mid) : S.M[0];
-  draftDF = { id: uid(), num: '', m: m.id, t: Date.now(), dem: S.me, urg: 'Normale', motif: motif || '', origine: origine || { type: 'Panne', ins: null }, lignes: lignes || [], statut: 'brouillon', fam: (lignes && lignes[0] && lignes[0].fam) || ((m.pieces || []).length ? MINE : 'Filtration'), h: [] };
+  const m = mid === 'stock' ? null : mid ? mach(mid) : S.M[0];
+  draftDF = { id: uid(), num: '', m: m ? m.id : '', t: Date.now(), dem: S.me, urg: 'Normale', motif: motif || '', origine: origine || { type: 'Panne', ins: null }, lignes: lignes || [], statut: 'brouillon', fam: (lignes && lignes[0] && lignes[0].fam) || (m && (m.pieces || []).length ? MINE : 'Filtration'), h: [] };
   dfForm();
 }
 function dfForm() {
   const d = draftDF, ins = d.origine.ins ? insOf(d.origine.ins) : null;
   openModal(`${hd((d.num ? 'Modifier ' + esc(d.num) : 'Nouvelle demande de fourniture'))}
-  <div class="grid2"><label class="f">Équipement<select data-db="m" data-ctx="df">${S.M.map((m) => `<option value="${m.id}" ${m.id === d.m ? 'selected' : ''}>${esc(m.code)} · ${esc(m.type)} ${esc(m.marque)}</option>`).join('')}</select></label>
-  <label class="f">Origine<select data-db="otype" data-ctx="df">${['Panne', 'Inspection', 'Maintenance', 'Autre'].map((o) => `<option ${o === d.origine.type ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+  <div class="grid2"><label class="f">Équipement<select data-db="m" data-ctx="df"><option value="" ${!d.m ? 'selected' : ''}>Aucun · réapprovisionnement du magasin</option>${S.M.map((m) => `<option value="${m.id}" ${m.id === d.m ? 'selected' : ''}>${esc(m.code)} · ${esc(m.type)} ${esc(m.marque)}</option>`).join('')}</select></label>
+  <label class="f">Origine<select data-db="otype" data-ctx="df">${['Panne', 'Inspection', 'Maintenance', 'Réapprovisionnement', 'Autre'].map((o) => `<option ${o === d.origine.type ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
   <label class="f">Urgence<select data-db="urg" data-ctx="df">${['Normale', 'Urgente'].map((o) => `<option ${o === d.urg ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
   <label class="f">Demandeur<select data-db="dem" data-ctx="df">${S.I.map((i) => `<option value="${i.id}" ${i.id === d.dem ? 'selected' : ''}>${esc(nomI(i))} · ${esc(i.fct)}</option>`).join('')}</select></label></div>
   ${ins ? `<span class="chip" style="align-self:flex-start">Liée à l\u2019inspection ${esc(ins.num)} du ${dateOnly(ins.t)}</span>` : ''}
@@ -311,10 +329,10 @@ function dfSheet(id) {
   if ((can('commandee') || can('partielle')) && ap && d.cmd) acts.push('<button class="btn" data-act="dfPrev" data-id="' + d.id + '">Modifier la date de livraison</button>');
   if ((can('commandee') || can('partielle')) && ap) acts.push('<button class="btn p" data-act="dfRecv" data-id="' + d.id + '">Réceptionner les pièces</button>');
   if (can('recue')) acts.push('<button class="btn p" data-act="dfClose" data-id="' + d.id + '">Clôturer la demande</button>');
-  openModal(`${hd(esc(d.num) + ' · ' + esc(m.code || ''))}
+  openModal(`${hd(esc(d.num) + ' · ' + esc(m.code || 'Magasin'))}
   <div class="row">${dfPill(d)}${d.urg === 'Urgente' ? '<span class="pill pr">Urgente</span>' : ''}<span class="mut sm">${d.statut === 'brouillon' ? 'Brouillon créé le ' + dateOnly(d.t) + ' par ' + esc(who(d.dem)) + ' · pas encore émise' : 'Émise le ' + dateOnly(d.t) + ' par ' + esc(who(d.dem))}</span></div>
   ${tracker(d)}
-  <div class="grid2" style="gap:0 16px;border-top:1px solid var(--line2)">${[['Équipement', (m.code || '') + ' · ' + (m.type || '') + ' ' + (m.marque || '') + ' ' + (m.modele || '')], ['Chantier', site ? site.nom : 'Magasin Dakar'], ['Origine', d.origine.type + (ins ? ' · ' + ins.num : '')], ['Motif', d.motif || '—'], ...(d.cmd ? [['Fournisseur', d.cmd.fourn], ['Bon de commande', d.cmd.bc], ['Livraison prévue', dateOnly(d.cmd.prevue)]] : [])].map(([k, v]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><div class="mut sm">${esc(k)}</div><div style="font-weight:500">${esc(v)}</div></div>`).join('')}</div>
+  <div class="grid2" style="gap:0 16px;border-top:1px solid var(--line2)">${[['Équipement', m.code ? m.code + ' · ' + (m.type || '') + ' ' + (m.marque || '') + ' ' + (m.modele || '') : 'Aucun · réapprovisionnement du magasin'], ['Chantier', site ? site.nom : 'Magasin Dakar'], ['Origine', d.origine.type + (ins ? ' · ' + ins.num : '')], ['Motif', d.motif || '—'], ...(d.cmd ? [['Fournisseur', d.cmd.fourn], ['Bon de commande', d.cmd.bc], ['Livraison prévue', dateOnly(d.cmd.prevue)]] : [])].map(([k, v]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><div class="mut sm">${esc(k)}</div><div style="font-weight:500">${esc(v)}</div></div>`).join('')}</div>
   ${ins ? `<button class="btn l" data-act="insSheet" data-id="${ins.id}" style="align-self:flex-start">Voir l\u2019inspection ${esc(ins.num)}</button>` : ''}
   <div class="scroll"><table class="stack"><thead><tr><th>Famille</th><th>Désignation</th><th>Réf.</th><th class="n">Qté</th><th class="n">Reçu</th><th class="n">Prix estimé</th><th class="n">Montant</th></tr></thead><tbody>
   ${d.lignes.map((l) => `<tr><td class="mut">${esc(l.fam)}</td><td style="font-weight:500">${esc(l.des)}</td><td class="mut">${esc(l.ref || '—')}</td><td class="n">${num(l.q)} ${esc(l.u || 'u')}</td><td class="n" style="${(l.recu || 0) < l.q && ['commandee', 'partielle'].includes(d.statut) ? 'color:var(--redink);font-weight:600' : ''}">${num(l.recu || 0)}</td><td class="n">${fcfa(l.prix)}</td><td class="n">${fcfa(l.q * l.prix)}</td></tr>`).join('')}
@@ -798,12 +816,54 @@ function planForm(id) {
 }
 
 /* ---------- vues : magasin, équipe, réglages ---------- */
+function magList() {
+  const g = ui.mag || {}, q = norm(g.q || '');
+  return S.P.filter((p) => (!g.fam || p.fam === g.fam) && (!g.low || (+p.min > 0 && p.stock < +p.min)) && (!q || norm([p.ref, p.des, p.marque, p.fam].join(' ')).includes(q))).sort((a, b) => a.des.localeCompare(b.des));
+}
+function magRows() {
+  const l = magList();
+  if (!l.length) return '<tr><td colspan="9" class="mut">Aucun article ne correspond.</td></tr>';
+  return l.map((p) => { const low = +p.min > 0 && p.stock < +p.min; return `<tr class="click" data-act="pieceSheet" data-id="${p.id}"><td class="mut" style="white-space:nowrap">${esc(p.ref)}</td><td style="font-weight:500">${esc(p.des)}</td><td>${esc(p.marque || '—')}</td><td class="mut">${esc(p.fam || 'Divers')}</td><td class="n">${fcfa(p.prix)} / ${esc(p.u)}</td><td class="n" style="${low ? 'color:var(--redink);font-weight:600' : ''}">${num(p.stock)} ${esc(p.u)}</td><td class="n mut">${+p.min ? num(p.min) : '—'}</td><td class="n">${fcfa(p.prix * p.stock)}</td><td class="n" style="white-space:nowrap"><button class="btn l" data-act="mvNew" data-id="${p.id}">Entrée / sortie</button></td></tr>`; }).join('');
+}
+const mvOrig = (v) => v.ot ? 'Intervention ' + ((mach(v.m) || {}).code || '') : v.df ? ((dfOf(v.df) || {}).num || 'DF') : v.note || 'Saisie manuelle';
+function mvTable(list, withPiece) {
+  if (!list.length) return '<p class="mut sm" style="margin:0">Aucun mouvement enregistré.</p>';
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Date</th>${withPiece ? '<th>Article</th>' : ''}<th>Type</th><th class="n">Quantité</th><th>Engin</th><th>Origine</th><th>Par</th></tr></thead><tbody>${list.map((v) => { const p = piece(v.p) || {}, m = mach(v.m); return `<tr><td class="mut" style="white-space:nowrap">${dt(v.t)}</td>${withPiece ? `<td style="font-weight:500">${esc(p.des || '—')}</td>` : ''}<td><span class="pill ${MVK[v.k][1]}">${MVK[v.k][0]}</span></td><td class="n">${v.k === 'sortie' ? '−' : v.q > 0 ? '+' : ''}${num(Math.abs(v.q))} ${esc(p.u || '')}</td><td>${m ? `<button class="btn l" data-act="fiche" data-id="${m.id}">${esc(m.code)}</button>` : '<span class="mut">—</span>'}</td><td>${v.df ? `<button class="btn l" data-act="dfSheet" data-id="${v.df}">${esc(mvOrig(v))}</button>` : esc(mvOrig(v))}${v.note && (v.ot || v.df) ? '' : ''}</td><td class="mut">${esc(nomI(inter(v.by) || {}) || '—')}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
 function vMagasin() {
-  const val = S.P.reduce((s, p) => s + p.prix * p.stock, 0);
-  return `<div class="top"><div><h1>Magasin central · Dakar</h1><span class="mut sm">${S.P.length} articles · valeur du stock ${fcfa(val)}</span></div><button class="btn p" data-act="piece">+ Ajouter un article</button></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Réf.</th><th>Désignation</th><th class="n">Prix unitaire</th><th class="n">Stock</th><th class="n">Valeur</th><th></th></tr></thead><tbody>
-  ${S.P.map((p) => `<tr><td class="mut">${esc(p.ref)}</td><td style="font-weight:500">${esc(p.des)}</td><td class="n">${fcfa(p.prix)} / ${esc(p.u)}</td><td class="n" style="${p.stock <= 5 ? 'color:var(--redink);font-weight:600' : ''}">${num(p.stock)} ${esc(p.u)}</td><td class="n">${fcfa(p.prix * p.stock)}</td><td class="n"><button class="btn l" data-act="piece" data-id="${p.id}">Modifier</button></td></tr>`).join('')}
-  </tbody></table></div><span class="mut sm">Chaque sortie saisie dans une intervention clôturée diminue le stock et s'ajoute au coût de la machine.</span>`;
+  const g = ui.mag = ui.mag || {}, val = S.P.reduce((s, p) => s + p.prix * p.stock, 0), low = lowStock(), tab = g.tab || 'art';
+  const mv = S.MV.slice().sort((a, b) => b.t - a.t);
+  return `<div class="top"><div><h1>Magasin central · Dakar</h1><span class="mut sm">${S.P.length} articles · valeur du stock ${fcfa(val)}</span></div><div class="row"><button class="btn" data-act="mvNew">Entrée / sortie</button><button class="btn p" data-act="piece">+ Ajouter un article</button></div></div>
+  ${low.length ? `<div class="banner row" style="justify-content:space-between;align-items:center"><span><b>${low.length} article${low.length > 1 ? 's' : ''} sous le stock minimum</b> : ${low.map((p) => esc(p.des) + ' (' + num(p.stock) + ' / ' + num(p.min) + ' ' + esc(p.u) + ')').join(', ')}</span><button class="btn p" data-act="reappro">Demander le réapprovisionnement</button></div>` : ''}
+  <div class="chips"><button class="ch ${tab === 'art' ? 'on' : ''}" data-act="magTab" data-v="art">Articles</button><button class="ch ${tab === 'mv' ? 'on' : ''}" data-act="magTab" data-v="mv">Mouvements de stock (${S.MV.length})</button></div>
+  ${tab === 'art' ? `<div class="srch" style="max-width:none"><label class="sr-only" for="mq">Rechercher un article</label><input id="mq" type="search" value="${esc(g.q || '')}" placeholder="Rechercher par référence, désignation ou marque" autocomplete="off"></div>
+  <div class="chips"><button class="ch ${!g.fam && !g.low ? 'on' : ''}" data-act="magFam" data-v="">Tout</button>${low.length ? `<button class="ch ${g.low ? 'on' : ''}" data-act="magLow">Sous le minimum (${low.length})</button>` : ''}${FAMILLES.filter((f) => S.P.some((p) => p.fam === f)).map((f) => `<button class="ch ${g.fam === f ? 'on' : ''}" data-act="magFam" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Réf.</th><th>Désignation</th><th>Marque</th><th>Famille</th><th class="n">Prix unitaire</th><th class="n">Stock</th><th class="n">Minimum</th><th class="n">Valeur</th><th></th></tr></thead><tbody id="magb">${magRows()}</tbody></table></div>
+  <span class="mut sm">Chaque sortie est liée à un engin. Une intervention clôturée sort ses pièces du stock, une réception de demande de fourniture les y entre. Cliquez sur un article pour voir sa fiche et ses mouvements.</span>`
+  : mvTable(mv, true)}`;
+}
+function pieceSheet(id) {
+  const p = piece(id); if (!p) return;
+  const low = +p.min > 0 && p.stock < +p.min, ms = S.M.filter((m) => (m.pieces || []).includes(p.id)), mv = S.MV.filter((v) => v.p === p.id).sort((a, b) => b.t - a.t);
+  const out = mv.filter((v) => v.k === 'sortie').reduce((s, v) => s + v.q, 0);
+  openModal(`${hd(esc(p.des))}
+  <div class="row">${low ? '<span class="pill pr">Sous le stock minimum</span>' : ''}<span class="mut sm">${esc(p.ref)} · ${esc(p.fam || 'Divers')}</span></div>
+  <div class="grid2" style="gap:0 16px;border-top:1px solid var(--line2)">${[['Référence', p.ref], ['Désignation', p.des], ['Marque', p.marque || '—'], ['Famille', p.fam || 'Divers'], ['Prix unitaire', fcfa(p.prix) + ' / ' + p.u], ['Stock à Dakar', num(p.stock) + ' ' + p.u], ['Stock minimum', +p.min ? num(p.min) + ' ' + p.u : 'Non défini'], ['Valeur du stock', fcfa(p.prix * p.stock)], ['Sorties enregistrées', num(out) + ' ' + p.u], ['Engins compatibles', ms.length ? ms.map((m) => m.code).join(', ') : '—']].map(([k, v]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><span class="lab">${k}</span><div>${esc(v)}</div></div>`).join('')}</div>
+  <div class="row" style="justify-content:flex-end">${low ? `<button class="btn" data-act="reappro" data-id="${p.id}">Demander le réapprovisionnement</button>` : ''}<button class="btn" data-act="piece" data-id="${p.id}">Modifier l’article</button><button class="btn p" data-act="mvNew" data-id="${p.id}">Entrée / sortie</button></div>
+  <span class="lab">Mouvements</span>${mvTable(mv, false)}`);
+}
+function mvForm(pid, k) {
+  const p = pid ? piece(pid) : S.P[0]; k = k || 'sortie';
+  const opts = S.P.slice().sort((a, b) => a.des.localeCompare(b.des)).map((x) => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.des)} · ${esc(x.ref)} · stock ${num(x.stock)} ${esc(x.u)}</option>`).join('');
+  const ms = S.M.map((m) => { const c = siteOf(m.id); return `<option value="${m.id}">${esc(m.code)} · ${esc(m.type)}${c ? ' · ' + esc(c.nom) : ''}</option>`; }).join('');
+  openModal(`${hd('Mouvement de stock')}<form data-form="mv" style="display:flex;flex-direction:column;gap:12px">
+  <div class="chips">${[['sortie', 'Sortie vers un engin'], ['entree', 'Entrée en stock']].map(([v, l]) => `<button type="button" class="ch ${v === k ? 'on' : ''}" data-act="mvK" data-v="${v}" data-id="${p.id}">${l}</button>`).join('')}</div>
+  <input type="hidden" name="k" value="${k}">
+  <label class="f">Article<select name="p" required>${opts}</select></label>
+  <div class="grid2"><label class="f">Quantité<input name="q" type="number" min="1" step="1" value="1" required></label>
+  ${k === 'sortie' ? `<label class="f">Engin<select name="m" required><option value="">Choisir l’engin</option>${ms}</select></label>` : `<label class="f">Fournisseur ou bon de livraison<input name="note" placeholder="Ex. BL 2291 · Électro Dakar"></label>`}</div>
+  ${k === 'sortie' ? `<label class="f">Motif ou n° d’OT<input name="note" placeholder="Ex. vidange 500 h, OT du 22/12"></label><span class="mut sm">Les pièces d’une intervention sortent toutes seules du stock à sa clôture : cette saisie sert aux sorties faites hors intervention.</span>` : ''}
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn p">Enregistrer</button></div></form>`);
 }
 function vEquipe() {
   return `<div class="top"><div><h1>Intervenants</h1><span class="mut sm">Agents, chauffeurs, mécaniciens… tous ceux qui interviennent</span></div><button class="btn p" data-act="person">+ Ajouter un intervenant</button></div>
@@ -876,8 +936,8 @@ function fiche(id) {
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="newIns" data-id="${id}">Inspection</button><button class="btn" data-act="newDF" data-id="${id}">Demande de fourniture</button><button class="btn" data-act="costM" data-id="${id}">Voir les coûts</button><button class="btn p" data-act="machine" data-id="${id}">Modifier la fiche</button></div>`);
 }
 function openPiece(id) {
-  const p = id ? piece(id) : { ref: '', des: '', u: 'u', prix: '', stock: 0 };
-  openModal(`${hd(id ? 'Modifier l’article' : 'Nouvel article')}<form data-form="piece" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Référence<input name="ref" value="${esc(p.ref)}" required></label><label class="f">Désignation<input name="des" value="${esc(p.des)}" required></label><label class="f">Unité<input name="u" value="${esc(p.u)}"></label><label class="f">Prix unitaire (FCFA)<input name="prix" type="number" value="${esc(p.prix)}"></label><label class="f">Stock à Dakar<input name="stock" type="number" value="${esc(p.stock)}"></label></div><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`);
+  const p = id ? piece(id) : { ref: '', des: '', u: 'u', prix: '', stock: 0, marque: '', fam: 'Divers', min: 0 };
+  openModal(`${hd(id ? 'Modifier l’article' : 'Nouvel article')}<form data-form="piece" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Référence<input name="ref" value="${esc(p.ref)}" required></label><label class="f">Désignation<input name="des" value="${esc(p.des)}" required></label><label class="f">Marque<input name="marque" value="${esc(p.marque || '')}" placeholder="Ex. Donaldson"></label><label class="f">Famille<select name="fam">${FAMILLES.map((f) => `<option ${f === (p.fam || 'Divers') ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label><label class="f">Unité<input name="u" value="${esc(p.u)}"></label><label class="f">Prix unitaire (FCFA)<input name="prix" type="number" value="${esc(p.prix)}"></label><label class="f">Stock à Dakar${id ? ' (corriger = inventaire)' : ''}<input name="stock" type="number" min="0" value="${esc(p.stock)}"></label><label class="f">Stock minimum<input name="min" type="number" min="0" value="${esc(p.min || 0)}"></label></div><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`);
 }
 
 /* ---------- actions ---------- */
@@ -889,7 +949,7 @@ function setState(id, v) {
 }
 function closeInt(x) {
   x.statut = 'close'; x.close = Date.now();
-  x.pc.forEach((r) => { const p = piece(r.p); if (p) p.stock = Math.max(0, p.stock - r.q); });
+  x.pc.forEach((r) => { const p = piece(r.p); if (p) mvAdd(p, 'sortie', r.q, { m: x.m, ot: x.id, note: x.type }); });
   if (x.plan) { const p = S.plans.find((q) => q.id === x.plan); if (p) { if (p.per) p.seuil = Math.max(p.seuil, Math.round(cptLive(mach(x.m)))) + +p.per; else S.plans = S.plans.filter((q) => q !== p); } }
 }
 function storeDraft() { const i = S.ints.findIndex((y) => y.id === draft.id); if (i >= 0) S.ints[i] = draft; else S.ints.push(draft); }
@@ -973,6 +1033,13 @@ document.addEventListener('click', (ev) => {
   else if (a === 'insToDF') insToDF(insOf(id));
   else if (a === 'addField') openModal(`${hd('Ajouter un champ')}<form data-form="field" style="display:flex;flex-direction:column;gap:12px"><label class="f">Nom du champ<input name="k" required placeholder="Ex. Maître d’ouvrage"></label><label class="f">Valeur<input name="v"></label><div class="row" style="justify-content:flex-end"><button class="btn p">Ajouter</button></div></form>`);
   else if (a === 'piece') { ui.pieceFor = null; openPiece(id); }
+  else if (a === 'pieceSheet') pieceSheet(id);
+  else if (a === 'mvNew') mvForm(id);
+  else if (a === 'mvK') { const sel = document.querySelector('form[data-form="mv"] select[name="p"]'); mvForm(sel ? sel.value : id, el.dataset.v); }
+  else if (a === 'magTab') { ui.mag.tab = el.dataset.v; render(); }
+  else if (a === 'magFam') { ui.mag.fam = el.dataset.v; ui.mag.low = false; render(); }
+  else if (a === 'magLow') { ui.mag.low = !ui.mag.low; ui.mag.fam = ''; render(); }
+  else if (a === 'reappro') { closeModal(); const l = (id ? [piece(id)] : lowStock()).map((p) => lineOf(p, Math.max(1, 2 * +p.min - p.stock))); newDF('stock', { type: 'Réapprovisionnement', ins: null }, l, 'Réapprovisionnement du magasin de Dakar (stock minimum)'); }
   else if (a === 'pieceOld') { const p = id ? piece(id) : { ref: '', des: '', u: 'u', prix: '', stock: 0 }; openModal(`${hd(id ? 'Modifier l’article' : 'Nouvel article')}<form data-form="piece" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Référence<input name="ref" value="${esc(p.ref)}" required></label><label class="f">Désignation<input name="des" value="${esc(p.des)}" required></label><label class="f">Unité<input name="u" value="${esc(p.u)}"></label><label class="f">Prix unitaire (FCFA)<input name="prix" type="number" value="${esc(p.prix)}"></label><label class="f">Stock<input name="stock" type="number" value="${esc(p.stock)}"></label></div><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`); }
   else if (a === 'person') { const i = id ? inter(id) : { prenom: '', nom: '', mat: '', cat: 'Cat. 1', fct: '' }; openModal(`${hd(id ? 'Modifier l’intervenant' : 'Nouvel intervenant')}<form data-form="person" data-id="${id || ''}" style="display:flex;flex-direction:column;gap:12px"><div class="grid2"><label class="f">Prénom<input name="prenom" value="${esc(i.prenom)}" required></label><label class="f">Nom<input name="nom" value="${esc(i.nom)}" required></label><label class="f">Matricule<input name="mat" value="${esc(i.mat)}" required></label><label class="f">Catégorie<select name="cat">${Object.keys(S.cats).map((c) => `<option ${c === i.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label class="f">Fonction<input name="fct" value="${esc(i.fct)}" list="dlF"></label><label class="f">Profil dans l’application<select name="prof">${Object.entries(PROFILS).map(([k, v]) => `<option value="${k}" ${k === profOf(i.prof ? i : { prof: guessProf(i.fct || '') }) ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></label></div><datalist id="dlF"><option value="Chauffeur"><option value="Mécanicien"><option value="Agent de chantier"><option value="Chef de chantier"></datalist><div class="row" style="justify-content:flex-end"><button class="btn p">Enregistrer</button></div></form>`); }
   else if (a === 'copyData') { navigator.clipboard.writeText(JSON.stringify(S)).then(() => toast('Données copiées'), () => toast('Copie refusée par le navigateur')); }
@@ -1014,7 +1081,7 @@ document.addEventListener('change', (ev) => {
   }
 });
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.matches && d.matches('details.ms')) ui.open[d.dataset.key] = d.open; }, true);
-document.addEventListener('input', (ev) => { if (ev.target.id === 'q') { ui.q = ev.target.value; $('#qres').innerHTML = qResults(ui.q); } });
+document.addEventListener('input', (ev) => { if (ev.target.id === 'q') { ui.q = ev.target.value; $('#qres').innerHTML = qResults(ui.q); } else if (ev.target.id === 'mq') { ui.mag.q = ev.target.value; $('#magb').innerHTML = magRows(); } });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   const f = ev.target, k = f.dataset.form, d = Object.fromEntries(new FormData(f));
@@ -1037,14 +1104,22 @@ document.addEventListener('submit', (ev) => {
     closeInt(draft); storeDraft(); setState(draft.m, 'marche'); save(); closeModal(); render(); toast('Intervention clôturée · ' + fcfa(costInt(draft)));
   }
   else if (k === 'plan') { S.plans.push({ id: uid(), m: f.dataset.id, op: d.op, seuil: +d.seuil, per: +d.per || 0 }); save(); const mid = f.dataset.id; sheetM(mid); render(); toast('Maintenance planifiée'); }
-  else if (k === 'piece') { const vals = { ref: d.ref, des: d.des, u: d.u || 'u', prix: +d.prix, stock: +d.stock }; const p = f.dataset.id ? piece(f.dataset.id) : null; if (p) Object.assign(p, vals); else { const np = { id: uid(), ...vals }; S.P.push(np); if (ui.pieceFor) { const m = mach(ui.pieceFor); m.pieces = [...(m.pieces || []), np.id]; save(); render(); fiche(m.id); ui.pieceFor = null; return; } } save(); closeModal(); render(); }
+  else if (k === 'mv') {
+    const p = piece(d.p), q = Math.max(0, Math.round(+d.q || 0));
+    if (!p || !q) { toast('Indiquez une quantité'); return; }
+    if (d.k === 'sortie' && !d.m) { toast('Choisissez l’engin'); return; }
+    if (d.k === 'sortie' && q > p.stock) { toast('Stock insuffisant : ' + num(p.stock) + ' ' + p.u + ' disponibles'); return; }
+    mvAdd(p, d.k, q, d.k === 'sortie' ? { m: d.m, note: d.note || 'Sortie manuelle' } : { note: d.note || 'Entrée manuelle' });
+    save(); closeModal(); render(); toast((d.k === 'sortie' ? 'Sortie' : 'Entrée') + ' enregistrée · stock ' + num(p.stock) + ' ' + p.u);
+  }
+  else if (k === 'piece') { const vals = { ref: d.ref, des: d.des, marque: d.marque || '', fam: d.fam || 'Divers', u: d.u || 'u', prix: +d.prix, min: Math.max(0, +d.min || 0) }; const p = f.dataset.id ? piece(f.dataset.id) : null; if (p) { Object.assign(p, vals); if (+d.stock !== p.stock) mvAdd(p, 'ajust', +d.stock, { note: 'Correction de stock' }); } else { const np = { id: uid(), ...vals, stock: 0 }; S.P.push(np); if (+d.stock > 0) mvAdd(np, 'entree', +d.stock, { note: 'Stock initial' }); if (ui.pieceFor) { const m = mach(ui.pieceFor); m.pieces = [...(m.pieces || []), np.id]; save(); render(); fiche(m.id); ui.pieceFor = null; return; } } save(); closeModal(); render(); }
   else if (k === 'person') { const vals = { prenom: d.prenom, nom: d.nom, mat: d.mat, cat: d.cat, fct: d.fct, prof: d.prof }; const i = f.dataset.id ? inter(f.dataset.id) : null; if (i) Object.assign(i, vals); else S.I.push({ id: uid(), ...vals }); save(); closeModal(); render(); }
   else if (k === 'dfRefuse') { const x = dfOf(f.dataset.id); x.statut = 'refusee'; x.refus = d.motif; hist(x, 'refusee', 'Refusée : ' + d.motif); save(); render(); dfSheet(x.id); }
   else if (k === 'dfPrev') { const x = dfOf(f.dataset.id), old = x.cmd.prevue; x.cmd.prevue = new Date(d.prevue + 'T12:00').getTime(); hist(x, 'prevue', 'Livraison prévue déplacée du ' + dateOnly(old) + ' au ' + dateOnly(x.cmd.prevue) + (d.motif ? ' : ' + d.motif : '')); notify(x.dem, 'Livraison de ' + x.num + ' prévue désormais le ' + dateOnly(x.cmd.prevue), x.id); save(); render(); dfSheet(x.id); toast('Date de livraison modifiée'); }
   else if (k === 'dfOrder') { const x = dfOf(f.dataset.id); x.cmd = { fourn: d.fourn, bc: d.bc, prevue: new Date(d.prevue + 'T12:00').getTime() }; x.statut = 'commandee'; hist(x, 'commandee', 'Commande ' + d.bc + ' chez ' + d.fourn + ', livraison prévue le ' + dateOnly(x.cmd.prevue)); save(); render(); dfSheet(x.id); toast('Commande enregistrée'); }
   else if (k === 'dfRecv') {
     const x = dfOf(f.dataset.id); let add = [];
-    x.lignes.forEach((l, i) => { const v = Math.min(+l.q, Math.max(0, +d['r' + i] || 0)), delta = v - (+l.recu || 0); if (delta > 0 && l.p) { const p = piece(l.p); if (p) p.stock += delta; } if (delta > 0) add.push(delta + ' ' + (l.u || 'u') + ' ' + l.des); l.recu = v; });
+    x.lignes.forEach((l, i) => { const v = Math.min(+l.q, Math.max(0, +d['r' + i] || 0)), delta = v - (+l.recu || 0); if (delta > 0 && l.p) { const p = piece(l.p); if (p) mvAdd(p, 'entree', delta, { df: x.id, note: 'Réception ' + x.num }); } if (delta > 0) add.push(delta + ' ' + (l.u || 'u') + ' ' + l.des); l.recu = v; });
     const all = x.lignes.every((l) => +l.recu >= +l.q), any = x.lignes.some((l) => +l.recu > 0);
     x.statut = all ? 'recue' : any ? 'partielle' : x.statut;
     hist(x, all ? 'recue' : 'partielle', (all ? 'Toutes les pièces reçues' : 'Réception partielle') + (add.length ? ' : ' + add.join(', ') : ''));
