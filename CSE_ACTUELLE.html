@@ -485,7 +485,7 @@ function vSuivi() {
       ${prev ? `<span class="sm" style="${prev < Date.now() ? 'color:var(--redink);font-weight:600' : ''}">Livraison prévue le ${dateOnly(prev)}${prev < Date.now() ? ' · en retard' : ' · dans ' + Math.ceil((prev - Date.now()) / D) + ' j'}</span>` : ''}</button>`;
   };
   const late = open.filter(dfLate);
-  return `<div class="top"><div><h1>Suivi des dépannages</h1><span class="mut sm">De l\u2019inspection à l\u2019arrivée des pièces · ${open.length} demandes ouvertes</span></div></div>
+  return `<div class="top"><div><h1>Suivi des dépannages</h1><span class="mut sm">De l\u2019inspection à l\u2019arrivée des pièces · ${open.length} demandes ouvertes</span></div><button class="btn" data-act="depXls">Exporter le rapport (Excel)</button></div>
   ${late.length ? `<div class="banner"><b>${late.length} livraison${late.length > 1 ? 's' : ''} en retard</b> : ${late.map((d) => esc(d.num) + ' (' + esc((mach(d.m) || {}).code || '') + ', prévue le ' + dateOnly(d.cmd.prevue) + ')').join(' ; ')}</div>` : ''}
   ${open.length ? `<div style="display:flex;flex-direction:column;gap:12px">${open.map(card).join('')}</div>` : '<div class="empty">Aucune demande de fourniture ouverte.</div>'}
   ${done.length ? `<section style="display:flex;flex-direction:column;gap:8px"><h2>Dernières demandes clôturées</h2><div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Équipement</th><th>Émise le</th><th>Clôturée le</th><th class="n">Délai</th><th class="n">Montant</th></tr></thead><tbody>${done.map((d) => { const c = (d.h || []).filter((x) => x.k === 'cloturee').pop(), st = d.origine.ins ? (insOf(d.origine.ins) || d).t : d.t; return `<tr class="click" data-act="dfSheet" data-id="${d.id}"><td style="font-weight:500">${esc(d.num)}</td><td>${esc((mach(d.m) || {}).code || '')}</td><td>${dateOnly(d.t)}</td><td>${c ? dateOnly(c.t) : '—'}</td><td class="n">${c ? Math.max(0, Math.round((c.t - st) / D)) + ' j' : '—'}</td><td class="n">${fcfa(dfTot(d))}</td></tr>`; }).join('')}</tbody></table></div></section>` : ''}`;
@@ -888,6 +888,25 @@ function otSheet(id) {
   <span class="lab">Factures directes · ${fcfa(costACH(x))}</span>${rows(x.ach.map((r) => [esc(r.f || '—') + (r.n ? ` <span class="mut sm">facture ${esc(r.n)}</span>` : ''), fcfa(+r.mt || 0)]))}
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="fiche" data-id="${x.m}">Fiche de l’engin</button>${x.statut === 'open' ? `<button class="btn p" data-act="editInt" data-id="${x.id}">Compléter ou clôturer</button>` : ''}</div>`);
 }
+async function depXls() {
+  try {
+    const X = await loadXLSX(), wb = X.utils.book_new(), now = Date.now();
+    const H = (d, k) => (d.h || []).filter((x) => x.k === k).pop();
+    const open = S.DF.filter((d) => !['cloturee', 'refusee', 'brouillon'].includes(d.statut)).sort((a, b) => (b.urg === 'Urgente') - (a.urg === 'Urgente') || a.t - b.t);
+    const row = (d) => { const m = mach(d.m) || {}, c = siteOf(d.m), ins = d.origine.ins ? insOf(d.origine.ins) : null, e = etat(d.m), immo = ins && ins.immob ? daysSince(ins.t) : e && e.e === 'panne' && d.m ? daysSince(e.t) : '', prev = d.cmd ? d.cmd.prevue : null, late = dfLate(d);
+      return [m.code || 'Magasin', m.type || 'Réapprovisionnement', c ? c.nom : 'Magasin Dakar', d.num, DFS[d.statut][0], d.urg, ins ? ins.num + ' du ' + dateOnly(ins.t) : d.origine.type, ins ? ins.anomalies.map((a) => a.d + ' (' + a.g.toLowerCase() + ')' + (a.ot ? ' · réglé' : '')).join(' ; ') : d.motif || '', immo, dateOnly(d.t), H(d, 'validee') ? dateOnly(H(d, 'validee').t) : '', d.cmd ? d.cmd.fourn + ' · ' + d.cmd.bc : '', prev ? dateOnly(prev) : '', late ? Math.floor((now - prev) / D) : '', dfTot(d)]; };
+    const head = ['Engin', 'Type', 'Chantier', 'N° DF', 'Statut', 'Urgence', 'Origine', 'Défauts / motif', 'Jours d’immobilisation', 'Émise le', 'Validée le', 'Commande', 'Livraison prévue', 'Jours de retard', 'Montant estimé (FCFA)'];
+    const late = open.filter(dfLate).length, immo = open.filter((d) => row(d)[8] !== '').length;
+    const a1 = [['RAPPORT DE SUIVI DES DÉPANNAGES · Compagnie Sahélienne d’Entreprises'], ['Édité le ' + dt(now) + ' par ' + nomI(inter(S.me) || {})], [open.length + ' demande' + (open.length > 1 ? 's' : '') + ' ouverte' + (open.length > 1 ? 's' : '') + ' · ' + immo + ' engin' + (immo > 1 ? 's' : '') + ' immobilisé' + (immo > 1 ? 's' : '') + ' · ' + late + ' livraison' + (late > 1 ? 's' : '') + ' en retard · ' + fcfa(open.reduce((x, d) => x + dfTot(d), 0)) + ' engagés'], [], head, ...open.map(row)];
+    const w1 = X.utils.aoa_to_sheet(a1); w1['!cols'] = [10, 18, 28, 14, 18, 10, 22, 50, 12, 12, 12, 26, 14, 10, 18].map((wch) => ({ wch })); w1['!merges'] = [0, 1, 2].map((r) => ({ s: { r, c: 0 }, e: { r, c: 8 } }));
+    X.utils.book_append_sheet(wb, w1, 'En cours');
+    const done = S.DF.filter((d) => d.statut === 'cloturee').sort((a, b) => b.t - a.t);
+    const h2 = ['N° DF', 'Engin', 'Chantier', 'Début (inspection ou émission)', 'Clôturée le', 'Délai (jours)', 'Fournisseur', 'Montant estimé (FCFA)'];
+    const w2 = X.utils.aoa_to_sheet([h2, ...done.map((d) => { const m = mach(d.m) || {}, c = siteOf(d.m), st = d.origine.ins ? (insOf(d.origine.ins) || d).t : d.t, cl = H(d, 'cloturee'); return [d.num, m.code || 'Magasin', c ? c.nom : 'Magasin Dakar', dateOnly(st), cl ? dateOnly(cl.t) : '', cl ? Math.max(0, Math.round((cl.t - st) / D)) : '', d.cmd ? d.cmd.fourn : '', dfTot(d)]; })]);
+    w2['!cols'] = h2.map((x) => ({ wch: Math.max(12, x.length + 2) })); X.utils.book_append_sheet(wb, w2, 'Clôturées');
+    X.writeFile(wb, 'Rapport_depannages_' + isoDay(now) + '.xlsx'); toast('Rapport Excel téléchargé');
+  } catch (e) { toast('Téléchargement Excel impossible ici (connexion ou navigateur)'); }
+}
 async function otXls() {
   try {
     const X = await loadXLSX(), wb = X.utils.book_new(), head = ['N° OT', 'Ouvert le', 'Clôturé le', 'Statut', 'Engin', 'Chantier', 'Type', 'Description', 'Intervenants', 'Heures', 'Main-d’œuvre (FCFA)', 'Sorties magasin (FCFA)', 'Factures directes (FCFA)', 'Total (FCFA)'];
@@ -1128,6 +1147,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'otSheet') otSheet(id);
   else if (a === 'otNew') otNewForm();
   else if (a === 'otXls') otXls();
+  else if (a === 'depXls') depXls();
   else if (a === 'mvNew') mvForm(id);
   else if (a === 'mvK') { const sel = document.querySelector('form[data-form="mv"] select[name="p"]'); mvForm(sel ? sel.value : id, el.dataset.v); }
   else if (a === 'magTab') { ui.mag.tab = el.dataset.v; render(); }
