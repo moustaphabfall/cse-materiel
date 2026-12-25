@@ -195,6 +195,12 @@ const CATALOGUE = [
   ['BT-60', 'Batterie 12 V 180 Ah', 'u', 145000, 2, 'Électricité'], ['PN-80', 'Pneu 17.5R25', 'u', 1250000, 2, 'Pneumatiques'],
   ['DG-70', 'Dent de godet', 'u', 38000, 10, 'Outils d\u2019attaque'], ['LN-71', 'Couteau de lame de niveleuse', 'u', 210000, 2, 'Outils d\u2019attaque']
 ];
+const PAYS = [['SN', 'Sénégal'], ['GM', 'Gambie'], ['GN', 'Guinée'], ['SL', 'Sierra Leone'], ['LR', 'Liberia'], ['GA', 'Gabon']];
+const paysNom = (k) => (PAYS.find((x) => x[0] === k) || [k, k])[1];
+const code3 = (t) => String(t || 'CHT').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3).padEnd(3, 'X');
+const nextCode = (t) => { const b = code3(t), n = S.C.reduce((mx, c) => { const r = /-(\d+)$/.exec(c.code || ''); return r ? Math.max(mx, +r[1]) : mx; }, 0) + 1; return b + '-' + String(n).padStart(3, '0'); };
+const chCode = (c) => (c.pays || 'SN') + '-' + (c.code || '');
+const actPill = (c) => c.actif === false ? '<span class="pill pn">Inactif</span>' : '<span class="pill pg">Actif</span>';
 const MARQ = { 'FH-01': 'Fleetguard', 'FY-02': 'Donaldson', 'FA-03': 'Donaldson', 'FG-04': 'Fleetguard', 'HM-10': 'Total', 'HY-11': 'Total', 'HT-12': 'Total', 'GR-20': 'Total', 'JV-30': 'Hallite', 'FL-31': 'Manuli', 'CR-40': 'Gates', 'PF-50': 'Bosch', 'BT-60': 'Varta', 'PN-80': 'Michelin', 'DG-70': 'ESCO', 'LN-71': 'Caterpillar' };
 const MINS = { 'FH-01': 10, 'FY-02': 5, 'FA-03': 25, 'FG-04': 10, 'HM-10': 200, 'HY-11': 150, 'HT-12': 50, 'GR-20': 30, 'JV-30': 2, 'FL-31': 3, 'CR-40': 3, 'PF-50': 4, 'BT-60': 2, 'PN-80': 2, 'DG-70': 8, 'LN-71': 1 };
 const MVK = { entree: ['Entrée', 'pg'], sortie: ['Sortie', 'pb'], ajust: ['Inventaire', 'pn'] };
@@ -246,6 +252,7 @@ function migrate() {
   CATALOGUE.forEach(([ref, des, u, prix, stock, fam]) => { const p = S.P.find((x) => x.ref === ref); if (p) { if (!p.fam) p.fam = fam; } else S.P.push({ id: uid(), ref, des, u, prix, stock, fam }); });
   S.P.forEach((p) => { if (!p.fam) p.fam = 'Divers'; if (p.marque === undefined) p.marque = MARQ[p.ref] || ''; if (p.min === undefined) p.min = MINS[p.ref] || 0; });
   S.MV = S.MV || [];
+  S.C.forEach((c) => { if (!c.pays) c.pays = 'SN'; if (c.actif === undefined) c.actif = true; if (!c.code) c.code = nextCode(c.commune || c.nom); });
   (S.ints || []).filter((x) => !x.num).sort((a, b) => a.t - b.t).forEach((x) => { x.num = nextNum('OT', S.ints); });
   (S.ints || []).forEach((x) => { if (!x.defs) x.defs = []; });
   if (!S.mvInit) {
@@ -703,56 +710,79 @@ const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0
 function qResults(q) {
   q = norm(q).trim(); if (!q) return '';
   const hit = (...f) => f.some((x) => norm(x).includes(q));
-  const ch = S.C.filter((c) => hit(c.nom, c.region, c.dept, c.commune));
+  const ch = S.C.filter((c) => hit(c.nom, c.region, c.dept, c.commune, c.code, chCode(c), paysNom(c.pays)));
   const pe = S.I.filter((i) => hit(nomI(i), i.mat, i.fct));
   const ma = S.M.filter((m) => hit(m.code, m.type, m.marque, m.modele, m.serie));
   const row = (act, h, t, sub) => `<button type="button" class="qr" data-act="${act}" ${h}><b>${t}</b><span class="mut sm">${sub}</span></button>`;
   const grp = (t, a) => a.length ? `<span class="lab" style="margin:8px 0 2px">${t}</span>${a.join('')}` : '';
-  const html = grp('Chantiers', ch.map((c) => row('go', `data-h="#chantier-${c.id}"`, esc(c.nom), esc(c.region + ' · ' + c.commune) + ' · ' + c.mach.length + ' machine' + (c.mach.length > 1 ? 's' : '') + ' · ' + c.inter.length + ' intervenant' + (c.inter.length > 1 ? 's' : ''))))
+  const html = grp('Chantiers', ch.map((c) => row('go', `data-h="#chantier-${c.id}"`, esc(c.nom) + ' <span class="mut sm">' + esc(chCode(c)) + '</span>' + (c.actif === false ? ' <span class="pill pn">Inactif</span>' : ''), esc(c.region + ' · ' + c.commune) + ' · ' + c.mach.length + ' machine' + (c.mach.length > 1 ? 's' : '') + ' · ' + c.inter.length + ' intervenant' + (c.inter.length > 1 ? 's' : ''))))
     + grp('Opérateurs et intervenants', pe.map((i) => { const cs = S.C.filter((c) => c.inter.includes(i.id)); return row(cs.length ? 'go' : 'noop', cs.length ? `data-h="#chantier-${cs[0].id}"` : '', esc(nomI(i)) + ' <span class="mut sm">' + esc(i.mat) + '</span>', esc(i.fct) + ' · ' + (cs.map((c) => esc(c.nom)).join(', ') || 'aucun chantier')); }))
     + grp('Machines', ma.map((m) => { const o = siteOf(m.id); return row('fiche', `data-id="${m.id}"`, esc(m.code) + ' · ' + esc(m.type), esc(m.marque + ' ' + m.modele) + ' · ' + esc(o ? o.nom : 'Magasin Dakar')); }));
   return html ? `<div class="qbox">${html}</div>` : '<div class="qbox"><span class="mut sm">Aucun résultat.</span></div>';
 }
 function vCarte() {
-  const sites = (r) => S.C.filter((c) => c.region === r);
+  const P = ui.pays || 'SN', vis = (c) => c.actif !== false || ui.inact;
+  const chips = `<div class="chips" role="group" aria-label="Pays">${PAYS.map(([k, n]) => { const nb = S.C.filter((c) => (c.pays || 'SN') === k && c.actif !== false).length; return `<button class="ch ${k === P ? 'on' : ''}" data-act="pays" data-v="${k}">${esc(n)} · ${k}${nb ? ' (' + nb + ')' : ''}</button>`; }).join('')}</div>`;
+  if (P !== 'SN') return vPays(P, chips);
+  const sites = (r) => S.C.filter((c) => (c.pays || 'SN') === 'SN' && c.region === r && vis(c));
   const paths = REGIONS.map((r) => {
     const on = r.n === ui.region, n = sites(r.n).length;
     return `<path d="${r.d}" style="fill:${on ? 'var(--g)' : n ? 'var(--g2)' : 'light-dark(#EEF3F0,#18231d)'};stroke:var(--bg)" stroke-width="1.5" data-act="region" data-r="${esc(r.n)}"><title>${esc(r.n)}</title></path>`;
   }).join('');
   const labels = REGIONS.filter((r) => r.n !== 'Dakar').map((r) => `<text x="${r.x}" y="${r.y}" text-anchor="middle" font-size="14" font-weight="600" fill="${r.n === ui.region ? '#fff' : 'currentColor'}" style="pointer-events:none">${esc(r.n)}</text>`).join('');
-  const pins = REGIONS.map((r) => { const n = sites(r.n).length; return n ? `<g style="pointer-events:none"><circle cx="${r.x}" cy="${r.y + 18}" r="10" style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="${r.x}" y="${r.y + 22}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${n}</text></g>` : ''; }).join('');
+  const pins = REGIONS.map((r) => { const l = sites(r.n), w = 20; return l.map((c, i) => { const x = r.x + (i - (l.length - 1) / 2) * w, y = r.y + 20, off = c.actif === false; return `<g data-act="go" data-h="#chantier-${c.id}" style="cursor:pointer"><title>${esc(c.nom)} · ${esc(chCode(c))}${off ? ' · inactif' : ''}</title><path d="M${x} ${y + 9}c-5-6-8-9.5-8-13a8 8 0 0 1 16 0c0 3.5-3 7-8 13z" style="fill:${off ? 'var(--bg)' : 'var(--g)'}" stroke="${off ? 'var(--mut)' : 'var(--bg)'}" stroke-width="1.5" ${off ? 'stroke-dasharray="2 2"' : ''}/><circle cx="${x}" cy="${y - 4}" r="3" style="fill:${off ? 'var(--mut)' : 'var(--bg)'}"/></g>`; }).join(''); }).join('');
   let panel = `<div class="card"><p class="mut" style="margin:0">Cliquez sur une région de la carte pour voir ses chantiers ou en créer un.</p></div>`;
   if (ui.region) {
     const ds = DEPTS[ui.region] || [];
     const cs = ui.dept ? (COMMUNES[ui.dept] || [ui.dept]) : [];
     panel = `<div class="card" style="display:flex;flex-direction:column;gap:16px">
       <div><span class="lab">Région</span><h2 style="font-size:20px">${esc(ui.region)}</h2></div>
-      <div style="display:flex;flex-direction:column;gap:6px"><span class="lab">Chantiers</span>${sites(ui.region).map((c) => `<a href="#chantier-${c.id}" class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2);color:var(--ink);text-decoration:none"><span>${esc(c.nom)}</span><span class="mut sm">${c.mach.length} machines</span></a>`).join('') || '<span class="mut sm">Aucun chantier dans cette région.</span>'}</div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="lab">Chantiers</span>${sites(ui.region).map((c) => `<a href="#chantier-${c.id}" class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2);color:var(--ink);text-decoration:none;${c.actif === false ? 'opacity:.6' : ''}"><span>${esc(c.nom)} <span class="mut sm">${esc(chCode(c))}</span></span><span class="row sm">${c.actif === false ? '<span class="pill pn">Inactif</span>' : ''}<span class="mut">${c.mach.length} machines</span></span></a>`).join('') || '<span class="mut sm">Aucun chantier dans cette région.</span>'}</div>
       <div style="display:flex;flex-direction:column;gap:8px"><span class="lab">1 · Département</span><div class="chips">${ds.map((d) => `<button class="ch ${d === ui.dept ? 'on' : ''}" data-act="dept" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div></div>
       ${ui.dept ? `<div style="display:flex;flex-direction:column;gap:8px"><span class="lab">2 · Commune</span><div class="chips">${cs.map((c) => `<button class="ch ${c === ui.commune ? 'on' : ''}" data-act="commune" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
         <form data-form="commune" class="row"><input name="c" placeholder="Autre commune" aria-label="Autre commune" style="flex:1;font-size:16px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)"><button class="btn">OK</button></form></div>` : ''}
       ${ui.commune ? `<form data-form="chantier" style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line2);padding-top:14px">
         <span class="lab">3 · Nouveau chantier · ${esc(ui.commune)}</span>
         <label class="f">Nom du chantier<input name="nom" required placeholder="Ex. route ${esc(ui.commune)}"></label>
+        <label class="f">Code du chantier (après SN-)<input name="code" required value="${esc(nextCode(ui.commune))}" style="text-transform:uppercase"></label>
         <label class="f">Montant du marché (FCFA)<input name="montant" inputmode="numeric" placeholder="0"></label>
         <label class="f">Date de démarrage<input name="debut" type="date"></label>
         <button class="btn p">Créer le chantier</button></form>` : ''}
     </div>`;
   }
-  return `<div class="top"><div><h1>Carte du Sénégal</h1><span class="mut sm">Cliquez sur une région, puis choisissez le département et la commune</span></div></div>
+  return `<div class="top"><div><h1>Carte du Sénégal</h1><span class="mut sm">Choisissez le pays, puis cliquez sur une région, un département et une commune</span></div><label class="row sm" style="cursor:pointer;min-height:44px"><input type="checkbox" data-act="inact" ${ui.inact ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--g)"> Afficher les chantiers inactifs</label></div>
+  ${chips}
   <div class="srch"><label class="sr-only" for="q">Rechercher un chantier, un opérateur ou une machine</label><input id="q" type="search" autocomplete="off" placeholder="Rechercher un chantier, un opérateur, une machine…" value="${esc(ui.q || '')}"><div id="qres">${qResults(ui.q || '')}</div></div>
   <div class="mapwrap"><div class="card map"><svg viewBox="-40 -10 ${MAPW + 50} ${MAPH + 20}" role="img" aria-label="Carte des 14 régions du Sénégal" style="color:var(--ink)">${paths}${labels}${pins}
     <rect x="14" y="214" width="16" height="16" rx="3" fill="currentColor"/><text x="22" y="252" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">Centre Dakar</text>
     <text x="190" y="396" text-anchor="middle" font-size="11" style="fill:var(--mut)" font-style="italic">Gambie</text></svg>
-    <div class="legend" style="margin-top:8px"><span><i style="background:var(--ink)"></i>Centre de Dakar · magasin central</span><span><i style="background:var(--g2)"></i>Région avec chantiers (nombre)</span><span><i style="background:var(--g)"></i>Région choisie</span><span>Fond de carte : Natural Earth</span></div></div>
+    <div class="legend" style="margin-top:8px"><span><i style="background:var(--ink)"></i>Centre de Dakar · magasin central</span><span><i style="background:var(--g2)"></i>Région avec chantiers</span><span><i style="background:var(--g);border-radius:50% 50% 50% 0"></i>Un repère par chantier (cliquez pour l’ouvrir)</span><span><i style="background:var(--g)"></i>Région choisie</span><span>Fond de carte : Natural Earth</span></div></div>
   <div class="panel">${panel}</div></div>`;
+}
+
+function vPays(P, chips) {
+  const l = S.C.filter((c) => (c.pays || 'SN') === P && (c.actif !== false || ui.inact));
+  return `<div class="top"><div><h1>${esc(paysNom(P))}</h1><span class="mut sm">Chantiers du pays · la carte de ${esc(paysNom(P))} viendra avec la fonctionnalité « Autres pays »</span></div><label class="row sm" style="cursor:pointer;min-height:44px"><input type="checkbox" data-act="inact" ${ui.inact ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--g)"> Afficher les chantiers inactifs</label></div>
+  ${chips}
+  <div class="srch"><label class="sr-only" for="q">Rechercher un chantier, un opérateur ou une machine</label><input id="q" type="search" autocomplete="off" placeholder="Rechercher un chantier, un opérateur, une machine…" value="${esc(ui.q || '')}"><div id="qres">${qResults(ui.q || '')}</div></div>
+  <div class="mapwrap"><div class="card" style="flex:2;min-width:280px;display:flex;flex-direction:column;gap:6px"><span class="lab">Chantiers · ${esc(paysNom(P))}</span>${l.map((c) => `<a href="#chantier-${c.id}" class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line2);color:var(--ink);text-decoration:none;${c.actif === false ? 'opacity:.6' : ''}"><span><b>${esc(c.nom)}</b> <span class="mut sm">${esc(chCode(c))} · ${esc(c.region || '')}</span></span><span class="row sm">${actPill(c)}<span class="mut">${c.mach.length} machines</span></span></a>`).join('') || '<span class="mut sm">Aucun chantier dans ce pays pour l’instant.</span>'}</div>
+  <form data-form="chantierPays" data-p="${P}" class="card panel" style="display:flex;flex-direction:column;gap:10px"><span class="lab">Nouveau chantier · ${esc(paysNom(P))}</span>
+    <label class="f">Nom du chantier<input name="nom" required></label>
+    <label class="f">Région ou ville<input name="region" required></label>
+    <label class="f">Code du chantier (après ${P}-)<input name="code" required value="${esc(nextCode(paysNom(P)))}" style="text-transform:uppercase"></label>
+    <label class="f">Montant du marché (FCFA)<input name="montant" inputmode="numeric" placeholder="0"></label>
+    <label class="f">Date de démarrage<input name="debut" type="date"></label>
+    <button class="btn p">Créer le chantier</button></form></div>`;
 }
 
 /* ---------- vue : chantiers ---------- */
 function vChantiers() {
-  return `<div class="top"><div><h1>Chantiers</h1><span class="mut sm">${S.C.length} chantiers</span></div><a class="btn p" href="#carte">+ Créer sur la carte</a></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Chantier</th><th>Région</th><th>Département</th><th>Commune</th><th class="n">Montant</th><th class="n">Machines</th><th class="n">Intervenants</th></tr></thead><tbody>
-  ${S.C.map((c) => `<tr class="click" data-act="go" data-h="#chantier-${c.id}"><td style="font-weight:500">${esc(c.nom)}</td><td>${esc(c.region)}</td><td>${esc(c.dept)}</td><td>${esc(c.commune)}</td><td class="n">${fcfa(c.montant)}</td><td class="n">${c.mach.length}</td><td class="n">${c.inter.length}</td></tr>`).join('')}
+  const f = ui.chF || 'actif', l = S.C.filter((c) => f === 'tous' || (f === 'actif' ? c.actif !== false : c.actif === false));
+  const na = S.C.filter((c) => c.actif !== false).length;
+  return `<div class="top"><div><h1>Chantiers</h1><span class="mut sm">${S.C.length} chantiers · ${na} actifs · ${S.C.length - na} inactifs</span></div><a class="btn p" href="#carte">+ Créer sur la carte</a></div>
+  <div class="chips">${[['actif', 'Actifs'], ['inactif', 'Inactifs'], ['tous', 'Tous']].map(([k, t]) => `<button class="ch ${f === k ? 'on' : ''}" data-act="chF" data-v="${k}">${t}</button>`).join('')}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Code</th><th>Chantier</th><th>Pays</th><th>Région</th><th>Département</th><th>Commune</th><th class="n">Montant</th><th class="n">Machines</th><th class="n">Intervenants</th><th>Statut</th></tr></thead><tbody>
+  ${l.map((c) => `<tr class="click" data-act="go" data-h="#chantier-${c.id}" style="${c.actif === false ? 'opacity:.6' : ''}"><td style="white-space:nowrap;font-weight:600">${esc(chCode(c))}</td><td style="font-weight:500">${esc(c.nom)}</td><td>${esc(paysNom(c.pays || 'SN'))}</td><td>${esc(c.region)}</td><td>${esc(c.dept)}</td><td>${esc(c.commune)}</td><td class="n">${fcfa(c.montant)}</td><td class="n">${c.mach.length}</td><td class="n">${c.inter.length}</td><td>${actPill(c)}</td></tr>`).join('') || '<tr><td colspan="10" class="mut">Aucun chantier.</td></tr>'}
   </tbody></table></div>`;
 }
 function msBox(key, label, items, chosen) {
@@ -765,7 +795,8 @@ function vChantier(r) {
   ui.sel = c.id;
   const mItems = S.M.map((m) => { const o = siteOf(m.id); return { id: m.id, label: m.code + ' · ' + m.type, note: o && o.id !== c.id ? 'sur ' + o.nom : (o ? '' : 'Magasin Dakar'), on: c.mach.includes(m.id) }; });
   const iItems = S.I.map((i) => ({ id: i.id, label: nomI(i) + ' · ' + i.mat, note: i.fct, on: c.inter.includes(i.id) }));
-  return `<div class="top"><div><span class="mut sm"><a href="#chantiers" style="color:var(--mut)">Chantiers</a> › ${esc(c.region)} › ${esc(c.dept)}</span><h1>${esc(c.nom)}</h1></div><a class="btn" href="#espace">Ouvrir l'espace chantier</a></div>
+  return `<div class="top"><div><span class="mut sm"><a href="#chantiers" style="color:var(--mut)">Chantiers</a> › ${esc(c.region)} › ${esc(c.dept)}</span><h1>${esc(c.nom)}</h1><div class="row sm" style="margin-top:4px"><b>${esc(chCode(c))}</b>${actPill(c)}<span class="mut">${esc(paysNom(c.pays || 'SN'))}</span></div></div><div class="row"><button class="btn" data-act="chCode" data-id="${c.id}">Modifier le code</button><button class="btn" data-act="chActif" data-id="${c.id}">${c.actif === false ? 'Réactiver le chantier' : 'Passer en inactif'}</button><a class="btn" href="#espace">Ouvrir l'espace chantier</a></div></div>
+  ${c.actif === false ? `<div class="banner" style="background:var(--g2);border-color:var(--line);color:var(--ink)">Chantier inactif depuis le ${dateOnly(c.inactifLe || Date.now())} : il n’apparaît plus sur la carte ni dans les choix, mais son historique est gardé.</div>` : ''}
   <div class="grid2" style="border-top:1px solid var(--line2)">
     ${[['Commune', c.commune], ['Montant du marché', fcfa(c.montant)], ['Démarrage', c.debut ? new Date(c.debut).toLocaleDateString('fr-FR') : '—'], ...c.champs.map((f) => [f.k, f.v])].map(([k, v]) => `<div style="padding:10px 0;border-bottom:1px solid var(--line2)"><div class="mut sm">${esc(k)}</div><div style="font-weight:500">${esc(v)}</div></div>`).join('')}
     <div style="padding:10px 0;border-bottom:1px solid var(--line2);display:flex;align-items:center"><button class="btn l" data-act="addField">+ Ajouter un champ</button></div>
@@ -1072,6 +1103,10 @@ document.addEventListener('click', (ev) => {
   if (el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
   if (a === 'close') closeModal();
   else if (a === 'go') location.hash = el.dataset.h;
+  else if (a === 'pays') { ui.pays = el.dataset.v; ui.region = null; ui.dept = null; ui.commune = null; render(); }
+  else if (a === 'chF') { ui.chF = el.dataset.v; render(); }
+  else if (a === 'chActif') { const c = S.C.find((x) => x.id === id); c.actif = c.actif === false; c.inactifLe = c.actif ? null : Date.now(); save(); render(); toast(c.nom + (c.actif ? ' réactivé' : ' passé en inactif')); }
+  else if (a === 'chCode') { const c = S.C.find((x) => x.id === id); openModal(`${hd('Code du chantier')}<form data-form="chCode" data-id="${id}" style="display:flex;flex-direction:column;gap:12px"><label class="f">Code (après ${esc(c.pays || 'SN')}-)<input name="code" required value="${esc(c.code || '')}" style="text-transform:uppercase"></label><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn p">Enregistrer</button></div></form>`); }
   else if (a === 'region') { ui.region = el.dataset.r; ui.dept = null; ui.commune = null; render(); }
   else if (a === 'dept') { ui.dept = el.dataset.v; ui.commune = null; render(); }
   else if (a === 'commune') { ui.commune = el.dataset.v; render(); }
@@ -1164,6 +1199,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('change', (ev) => {
   const el = ev.target, a = el.dataset.act;
   if (a === 'filt') { ui.filt[el.dataset.k] = el.value; render(); }
+  else if (a === 'inact') { ui.inact = el.checked; render(); }
   else if (a === 'me') { S.me = el.value; save(); render(); }
   else if (a === 'loginWho') { ui.login = { who: el.value, prof: '' }; render(); }
   else if (a === 'meTop') { S.me = el.value; save(); render(); toast('Connecté en tant que ' + nomI(inter(S.me))); }
@@ -1203,8 +1239,15 @@ document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   const f = ev.target, k = f.dataset.form, d = Object.fromEntries(new FormData(f));
   if (k === 'commune') { if (d.c.trim()) { ui.commune = d.c.trim(); render(); } }
+  else if (k === 'chantierPays') {
+    const P = f.dataset.p, cd = String(d.code || '').trim().toUpperCase(); if (S.C.some((x) => x.pays === P && x.code === cd)) { toast('Ce code existe déjà : ' + P + '-' + cd); return; }
+    const c = { id: uid(), pays: P, code: cd, actif: true, nom: d.nom.trim(), region: d.region.trim(), dept: '', commune: d.region.trim(), montant: +String(d.montant).replace(/\D/g, '') || 0, debut: d.debut ? new Date(d.debut + 'T08:00').getTime() : Date.now(), champs: [], mach: [], inter: [] };
+    S.C.push(c); save(); ui.open = { assignM: true }; location.hash = '#chantier-' + c.id; toast('Chantier créé : ' + chCode(c));
+  }
+  else if (k === 'chCode') { const c = S.C.find((x) => x.id === f.dataset.id), cd = String(d.code || '').trim().toUpperCase(); if (S.C.some((x) => x !== c && (x.pays || 'SN') === (c.pays || 'SN') && x.code === cd)) { toast('Ce code existe déjà'); return; } c.code = cd; save(); closeModal(); render(); toast('Code : ' + chCode(c)); }
   else if (k === 'chantier') {
-    const c = { id: uid(), nom: d.nom.trim(), region: ui.region, dept: ui.dept, commune: ui.commune, montant: +String(d.montant).replace(/\D/g, '') || 0, debut: d.debut ? new Date(d.debut + 'T08:00').getTime() : Date.now(), champs: [], mach: [], inter: [] };
+    const cd = String(d.code || '').trim().toUpperCase(); if (S.C.some((x) => (x.pays || 'SN') === 'SN' && x.code === cd)) { toast('Ce code existe déjà : SN-' + cd); return; }
+    const c = { id: uid(), pays: 'SN', code: cd, actif: true, nom: d.nom.trim(), region: ui.region, dept: ui.dept, commune: ui.commune, montant: +String(d.montant).replace(/\D/g, '') || 0, debut: d.debut ? new Date(d.debut + 'T08:00').getTime() : Date.now(), champs: [], mach: [], inter: [] };
     S.C.push(c); save(); ui.open = { assignM: true }; location.hash = '#chantier-' + c.id; toast('Chantier créé : affectez le matériel');
   }
   else if (k === 'field') { const c = S.C.find((x) => x.id === ui.sel); c.champs.push({ k: d.k, v: d.v }); save(); closeModal(); render(); }
